@@ -53,5 +53,9 @@ verilator --lint-only --timing -Irtl -GLANES=4 --top-module mac_f_mo_diff_tb -f 
 Sau khi tái cơ cấu, Verilator 5.032 lint sạch (0 error, 0 warning) cả bốn lõi tự chứa và
 ba filelist kết hợp. Kết quả giống hệt bố cục cũ.
 
+Diff testbench mo4 so với MAC-F (`scripts/verify_mac_f_mo.py all`) đã chạy lại trên bố cục mới:
+30/30 PASS, 0 mismatch, số đo chu kỳ trùng khớp lượt sign-off 21/11. Xem
+[`results/mac_f_mo_20261127_relayout/summary.md`](../results/mac_f_mo_20261127_relayout/summary.md).
+
 `asic/genus_gpdk045_preroute/rtl/`, `releases/*/source/rtl/` và `tb/reference/rtl/` là các
 snapshot/reference đã khóa, giữ nguyên bố cục cũ có chủ ý.

@@ -30,7 +30,7 @@ def main():
     assert summary['status']=='FUNCTION_VERIFIED_TIMING_OPEN' and not summary['MAC_Q12_VERIFIED']
     sources={'.gitattributes','.gitignore','Makefile','README.md','SPEC_Posit_MAC_IP.md','Digital_Design_Guidelines.md',
              'rtl/mac_active.f','rtl/quire_active.f','rtl/posit_mac.vh','rtl/shared_multiplier_checkpoint.json',
-             'rtl/README.md','rtl/multiplier/README.md','rtl/common/README.md','l1/README.md','l1/PLAN.md',
+             'rtl/README.md','rtl/_notes/multiplier.md','rtl/_notes/common.md','l1/README.md','l1/PLAN.md',
              'tb/README.md','scripts/README.md','results/README.md',
              'docs/TIEN_DO_DO_AN.md','docs/HUONG_DAN_CHAY_WSL_MODELSIM.md'}
     for name in ('mac_active.f','quire_active.f'):

@@ -1,0 +1,38 @@
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.04cm,y=1cm,>=Stealth,
+    box/.style={draw,rounded corners=2pt,minimum height=8mm,text width=18mm,
+      align=center,font=\scriptsize},lab/.style={font=\scriptsize,align=center}]
+    \node[anchor=east] at (0,0) {NF};
+    \node[anchor=east] at (0,-1.55) {F};
+    \node[anchor=east] at (0,-3.1) {Quire};
+    \foreach \name/\y in {n/0,f/-1.55,q/-3.1} {
+      \node[lab] at (.6,\y) {$A,B$};
+      \node[box] (mul\name) at (2.1,\y) {Nhân\\FULL\_TERM};
+      \draw[->] (.95,\y) -- (mul\name.west);
+    }
+    \node[box,fill=blue!8] (r1) at (4.35,0) {RNE tích\\và giải mã};
+    \node[box] (addn) at (6.75,0) {Cộng};
+    \node[box,fill=blue!8] (rn) at (9,0) {Packer\\RNE};
+    \draw[->] (muln) -- (r1);
+    \draw[->] (r1) -- (addn);
+    \draw[->] (addn) -- (rn);
+    \draw[->] (rn) -- (10.7,0) node[right,lab] {$D$};
+    \draw[->] (6.75,.64) node[above,lab] {$C$ từ ngoài} -- (addn.north);
+    \node[box] (addf) at (6.75,-1.55) {Cộng};
+    \node[box,fill=blue!8] (rf) at (9,-1.55) {Packer\\RNE};
+    \draw[->] (mulf) -- node[above,lab] {Tích nội bộ} (addf);
+    \draw[->] (addf) -- (rf);
+    \draw[->] (rf) -- (10.7,-1.55) node[right,lab] {$D$};
+    \draw[->] (6.75,-.94) node[above,lab] {$C$ từ ngoài} -- (addf.north);
+    \node[box,fill=orange!15] (q) at (6.75,-3.1) {Cộng và giữ\\$Q$ 972 bit};
+    \node[box,fill=blue!8] (rq) at (9,-3.1) {READ\\RNE};
+    \draw[->] (mulq) -- node[above,lab] {MAC} (q);
+    \draw[->] (q) -- (rq);
+    \draw[->] (rq) -- (10.7,-3.1) node[right,lab] {$D$};
+    \draw[->] (q.south) -- ++(0,-.42) -| (q.west);
+    \node[lab,anchor=east] at (5.5,-3.65) {Hồi tiếp $Q$};
+  \end{tikzpicture}
+  \caption{Vị trí làm tròn và trạng thái của ba phương án. NF/F có thể hồi tiếp $D$ đã retire vào $C$ từ bên ngoài. Quire có lệnh CLEAR để đặt lại $Q$.}
+  \label{fig:three-architectures}
+\end{figure}

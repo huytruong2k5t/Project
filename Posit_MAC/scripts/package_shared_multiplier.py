@@ -49,7 +49,7 @@ def main():
                     'scripts/run_shared_multiplier_coverage.py','scripts/summarize_shared_multiplier.py',
                     'scripts/package_shared_multiplier.py',
                     'README.md','SPEC_Posit_MAC_IP.md','Digital_Design_Guidelines.md',
-                    'rtl/README.md','rtl/multiplier/README.md','rtl/common/README.md','tb/README.md',
+                    'rtl/README.md','rtl/_notes/multiplier.md','rtl/_notes/common.md','tb/README.md',
                     'l1/PLAN.md','l1/README.md','docs/HUONG_DAN_CHAY_WSL_MODELSIM.md',
                     'docs/TIEN_DO_DO_AN.md','results/README.md'])
     source_zip = OUT/'verified_sources.zip'

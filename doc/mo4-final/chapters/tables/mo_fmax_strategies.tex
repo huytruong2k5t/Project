@@ -1,0 +1,31 @@
+\begin{table}[!htbp]
+  \centering
+  \caption{Quét 8 place-and-route strategy cho \texttt{mo4} ở ba chu kỳ (\texttt{io\_mode A}, không \texttt{phys\_opt}): $\mathrm{WNS}_{\mathrm{R2R}}$ (ns) và số logic level của critical path R2R.}
+  \label{tab:mo-fmax-strategies}
+  \footnotesize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabularx}{\textwidth}{@{}Y r r r r r r@{}}
+    \toprule
+    \textbf{Placement strategy / routing} & \textbf{LUT} & \multicolumn{2}{c}{\textbf{F1: $5{,}0$\,ns}} & \multicolumn{2}{c}{\textbf{F2: $5{,}2$\,ns}} & \textbf{F3: $5{,}4$\,ns} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    & ($5{,}0$\,ns) & WNS & mức & WNS & mức & WNS \\
+    \midrule
+    \texttt{Default} / \texttt{Explore} & 1.695 & $+0{,}070$ & 2 & $+0{,}207$ & 4 & $+0{,}300$ \\
+    \texttt{Explore} / \texttt{Explore} & 1.696 & $+0{,}053$ & 3 & $\mathbf{-0{,}024}$ & 5 & $+0{,}343$ \\
+    \texttt{ExtraNetDelay\_high} / \texttt{Explore} & 1.706 & $+0{,}093$ & 4 & $+0{,}228$ & 2 & $+0{,}404$ \\
+    \texttt{ExtraNetDelay\_low} / \texttt{Explore} & 1.701 & $+0{,}033$ & 2 & $+0{,}057$ & 4 & $+0{,}176$ \\
+    \texttt{ExtraPostPlacementOpt} / \texttt{Explore} & 1.695 & $+0{,}081$ & 2 & $+0{,}135$ & 2 & $+0{,}453$ \\
+    \texttt{ExtraTimingOpt} / \texttt{NoTimingRelaxation} & 1.702 & $+0{,}084$ & 2 & $+0{,}104$ & 5 & $+0{,}241$ \\
+    \texttt{AltSpreadLogic\_high} / \texttt{Explore} & 1.702 & $+0{,}001$ & 5 & $+0{,}143$ & 5 & $+0{,}236$ \\
+    \texttt{AltSpreadLogic\_medium} / \texttt{Explore} & 1.696 & $+0{,}077$ & 2 & $+0{,}045$ & 5 & $+0{,}290$ \\
+    \midrule
+    \textbf{Đạt / 8} & & \multicolumn{2}{c}{\textbf{8/8}} & \multicolumn{2}{c}{7/8} & 8/8 \\
+    Nhỏ nhất & & $+0{,}001$ & & $-0{,}024$ & & $+0{,}176$ \\
+    Trung vị & & $+0{,}074$ & & $+0{,}120$ & & $+0{,}295$ \\
+    Lớn nhất & & $+0{,}093$ & & $+0{,}228$ & & $+0{,}453$ \\
+    Độ lệch chuẩn mẫu & & $0{,}031$ & & $0{,}085$ & & $0{,}092$ \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \tablenote{Ghi chú: Mọi lượt có 1.648 FF, 0 DSP, 0 BRAM, 0 net chưa routing; $\mathrm{WHS} \ge +0{,}023$\,ns. Ở $5{,}0$\,ns WNS toàn thiết kế âm ($-1{,}58\ldots-1{,}91$\,ns) do đường ra \texttt{in\_ready} (Mục~\ref{sec:eval-whole}).}
+\end{table}

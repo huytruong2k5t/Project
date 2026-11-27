@@ -1,0 +1,452 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 12-oct-2027.
+#-----------------------------------------------------------
+# Vivado v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Sat Nov 14 17:17:27 2026
+# Process ID         : 8452
+# Current directory  : C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute
+# Command line       : vivado.exe -mode batch -source scripts/vivado_preroute.tcl -log results/vivado/quire/vivado.log -nojournal -tclargs quire
+# Log file           : C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/results/vivado/quire/vivado.log
+# Journal file       : 
+# Running On         : MSI
+# Platform           : Windows 10
+# Operating System   : 19045
+# Processor Detail   : Intel(R) Core(TM) i5-10500H CPU @ 2.50GHz
+# CPU Frequency      : 2496 MHz
+# CPU Physical cores : 6
+# CPU Logical cores  : 12
+# Host memory        : 16993 MB
+# Swap memory        : 7247 MB
+# Total Virtual      : 24240 MB
+# Available Virtual  : 10360 MB
+#-----------------------------------------------------------
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source scripts/vivado_preroute.tcl
+# source [file join [file dirname [info script]] bench.tcl]
+## set bundle_root [file normalize [file join [file dirname [info script]] ..]]
+## proc benchmark_design {variant} {
+##     global bundle_root
+##     switch -- $variant {
+##         nf    { set top posit_mac_nf;     set manifest mac_active.f }
+##         f     { set top posit_mac_f;      set manifest mac_active.f }
+##         quire { set top posit_mac_quire;  set manifest quire_active.f }
+##         default { error "Expected one of: nf, f, quire" }
+##     }
+## 
+##     set handle [open [file join $bundle_root rtl $manifest] r]
+##     set entries [split [read $handle] \n]
+##     close $handle
+##     set sources {}
+##     foreach entry $entries {
+##         set entry [string trim $entry]
+##         if {$entry eq ""} { continue }
+##         set path [file join $bundle_root $entry]
+##         if {![file readable $path]} { error "Missing RTL source: $path" }
+##         lappend sources $path
+##     }
+##     return [list $top $sources]
+## }
+# if {[llength $argv] != 1} { error "Expected one variant: nf, f, quire" }
+# set variant [lindex $argv 0]
+# lassign [benchmark_design $variant] top sources
+# set part xc7a35tcpg236-1
+# set out [file join $bundle_root results vivado $variant]
+# file mkdir $out
+# file delete [file join $out status.txt]
+# set_param general.maxThreads 4
+# create_project -in_memory -part $part
+create_project: Time (s): cpu = 00:00:13 ; elapsed = 00:00:08 . Memory (MB): peak = 604.297 ; gain = 274.016
+# set_property include_dirs [list [file join $bundle_root rtl]] [current_fileset]
+# foreach path $sources { read_verilog -sv [list $path] }
+# foreach xdc {a35t_clock.xdc a35t_benchmark_100mhz.xdc vivado_ooc.xdc} {
+#     read_xdc [list [file join $bundle_root constraints $xdc]]
+# }
+# synth_design -top $top -part $part -mode out_of_context -flatten_hierarchy rebuilt \
+#     -max_dsp 0 -max_bram 0
+Command: synth_design -top posit_mac_quire -part xc7a35tcpg236-1 -mode out_of_context -flatten_hierarchy rebuilt -max_dsp 0 -max_bram 0
+Starting synth_design
+Attempting to get a license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xc7a35t'
+INFO: [Vivado_Tcl 4-288] User specified maximum number of block RAM allowed in design is 0
+INFO: [Vivado_Tcl 4-287] User specified maximum number of block DSP allowed in design is 0
+INFO: [Device 21-403] Loading part xc7a35tcpg236-1
+INFO: [Designutils 20-5008] Incremental synthesis strategy default
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 15136
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 1364.945 ; gain = 579.699
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'posit_mac_quire' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/posit_mac_quire.sv:9]
+INFO: [Synth 8-6157] synthesizing module 'mac_quire_wrapper' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/mac_quire_wrapper.sv:10]
+INFO: [Synth 8-6157] synthesizing module 'posit_parser' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/parser/posit_parser.sv:19]
+INFO: [Synth 8-6157] synthesizing module 'posit_parser_f_regime_lod' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/parser/posit_parser_f_regime_lod.sv:14]
+INFO: [Synth 8-6155] done synthesizing module 'posit_parser_f_regime_lod' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/parser/posit_parser_f_regime_lod.sv:14]
+INFO: [Synth 8-6157] synthesizing module 'dyn_left_shifter' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_left_shifter.sv:13]
+INFO: [Synth 8-6155] done synthesizing module 'dyn_left_shifter' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_left_shifter.sv:13]
+INFO: [Synth 8-6155] done synthesizing module 'posit_parser' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/parser/posit_parser.sv:19]
+INFO: [Synth 8-6157] synthesizing module 'ops_sel_comb' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/ops_sel_comb.sv:13]
+INFO: [Synth 8-6155] done synthesizing module 'ops_sel_comb' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/ops_sel_comb.sv:13]
+INFO: [Synth 8-6157] synthesizing module 'mul_iter_core' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/mul_iter_core.sv:12]
+INFO: [Synth 8-6157] synthesizing module 'sac_step_comb' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sac_step_comb.sv:12]
+INFO: [Synth 8-6157] synthesizing module 'lod_lzd_core_fixed4' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/lod_lzd_core_fixed4.sv:14]
+INFO: [Synth 8-6155] done synthesizing module 'lod_lzd_core_fixed4' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/lod_lzd_core_fixed4.sv:14]
+INFO: [Synth 8-6157] synthesizing module 'dyn_left_shifter_fixed5' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_left_shifter_fixed5.sv:19]
+INFO: [Synth 8-6155] done synthesizing module 'dyn_left_shifter_fixed5' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_left_shifter_fixed5.sv:19]
+INFO: [Synth 8-6155] done synthesizing module 'sac_step_comb' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sac_step_comb.sv:12]
+INFO: [Synth 8-6157] synthesizing module 'sbm_shift_comb' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sbm_shift_comb.sv:9]
+INFO: [Synth 8-6155] done synthesizing module 'sbm_shift_comb' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sbm_shift_comb.sv:9]
+INFO: [Synth 8-6157] synthesizing module 'sbm_accum_comb' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sbm_accum_comb.sv:9]
+INFO: [Synth 8-6155] done synthesizing module 'sbm_accum_comb' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/sbm_accum_comb.sv:9]
+INFO: [Synth 8-6155] done synthesizing module 'mul_iter_core' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/multiplier/mul_iter_core.sv:12]
+INFO: [Synth 8-6157] synthesizing module 'quire_align_comb' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_align_comb.sv:2]
+INFO: [Synth 8-6155] done synthesizing module 'quire_align_comb' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_align_comb.sv:2]
+INFO: [Synth 8-6157] synthesizing module 'quire_bank' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_bank.sv:4]
+INFO: [Synth 8-6155] done synthesizing module 'quire_bank' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_bank.sv:4]
+INFO: [Synth 8-6157] synthesizing module 'quire_read' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_read.sv:5]
+INFO: [Synth 8-226] default block is never used [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_read.sv:55]
+INFO: [Synth 8-6155] done synthesizing module 'quire_read' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_read.sv:5]
+INFO: [Synth 8-6157] synthesizing module 'posit_pack' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack.sv:17]
+INFO: [Synth 8-6157] synthesizing module 'posit_pack_prepare' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack_prepare.sv:15]
+INFO: [Synth 8-6157] synthesizing module 'dyn_right_shifter_fixed2' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_right_shifter_fixed2.sv:13]
+INFO: [Synth 8-6155] done synthesizing module 'dyn_right_shifter_fixed2' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/common/dyn_right_shifter_fixed2.sv:13]
+INFO: [Synth 8-6155] done synthesizing module 'posit_pack_prepare' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack_prepare.sv:15]
+INFO: [Synth 8-6157] synthesizing module 'posit_pack_finish' [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack_finish.sv:14]
+INFO: [Synth 8-294] found qualifier unique on case statement: implementing as parallel_case [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack_finish.sv:62]
+INFO: [Synth 8-6155] done synthesizing module 'posit_pack_finish' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack_finish.sv:14]
+INFO: [Synth 8-6155] done synthesizing module 'posit_pack' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/packer/posit_pack.sv:17]
+INFO: [Synth 8-6155] done synthesizing module 'mac_quire_wrapper' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/mac_quire_wrapper.sv:10]
+INFO: [Synth 8-6155] done synthesizing module 'posit_mac_quire' (0#1) [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/posit_mac_quire.sv:9]
+WARNING: [Synth 8-6014] Unused sequential element g_words[26].pending_words_reg[26] was removed.  [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/rtl/mac_quire/quire_bank.sv:58]
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 1505.410 ; gain = 720.164
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 1505.410 ; gain = 720.164
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 1505.410 ; gain = 720.164
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.045 . Memory (MB): peak = 1505.410 ; gain = 0.000
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_clock.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_clock.xdc]
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_benchmark_100mhz.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_benchmark_100mhz.xdc]
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/vivado_ooc.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/vivado_ooc.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.002 . Memory (MB): peak = 1574.113 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.068 . Memory (MB): peak = 1577.383 ; gain = 0.000
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:20 ; elapsed = 00:00:20 . Memory (MB): peak = 1577.383 ; gain = 792.137
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xc7a35tcpg236-1
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:20 ; elapsed = 00:00:20 . Memory (MB): peak = 1577.383 ; gain = 792.137
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:20 ; elapsed = 00:00:20 . Memory (MB): peak = 1577.383 ; gain = 792.137
+---------------------------------------------------------------------------------
+INFO: [Synth 8-802] inferred FSM for state register 'state_q_reg' in module 'quire_read'
+INFO: [Synth 8-802] inferred FSM for state register 'state_q_reg' in module 'mac_quire_wrapper'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                    IDLE |                             0001 |                               00
+                   FETCH |                             0010 |                               01
+                  REDUCE |                             0100 |                               10
+                  OUTPUT |                             1000 |                               11
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'state_q_reg' using encoding 'one-hot' in module 'quire_read'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                    IDLE |                           000001 |                              000
+                 PRODUCT |                           100000 |                              001
+                   ALIGN |                           010000 |                              101
+                    BANK |                           001000 |                              010
+                 READING |                           000100 |                              011
+                RESPONSE |                           000010 |                              100
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'state_q_reg' using encoding 'one-hot' in module 'mac_quire_wrapper'
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:21 ; elapsed = 00:00:21 . Memory (MB): peak = 1577.383 ; gain = 792.137
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   3 Input   37 Bit       Adders := 1     
+	   2 Input   37 Bit       Adders := 1     
+	   2 Input   32 Bit       Adders := 1     
+	   2 Input   31 Bit       Adders := 2     
+	   2 Input   27 Bit       Adders := 2     
+	   2 Input   12 Bit       Adders := 2     
+	   2 Input   11 Bit       Adders := 2     
+	   2 Input    6 Bit       Adders := 2     
+	   5 Input    5 Bit       Adders := 1     
+	   3 Input    5 Bit       Adders := 1     
+	   2 Input    5 Bit       Adders := 2     
+	   2 Input    4 Bit       Adders := 1     
+	   6 Input    3 Bit       Adders := 4     
++---XORs : 
+	   2 Input     36 Bit         XORs := 1     
+	   2 Input     32 Bit         XORs := 1     
+	   2 Input     31 Bit         XORs := 2     
+	   2 Input     30 Bit         XORs := 2     
+	   2 Input      6 Bit         XORs := 2     
+	   2 Input      5 Bit         XORs := 1     
+	   2 Input      1 Bit         XORs := 2     
++---Registers : 
+	               53 Bit    Registers := 1     
+	               36 Bit    Registers := 56    
+	               32 Bit    Registers := 2     
+	               31 Bit    Registers := 1     
+	               29 Bit    Registers := 2     
+	               27 Bit    Registers := 1     
+	               26 Bit    Registers := 5     
+	               13 Bit    Registers := 1     
+	               12 Bit    Registers := 1     
+	               11 Bit    Registers := 6     
+	                6 Bit    Registers := 1     
+	                5 Bit    Registers := 9     
+	                4 Bit    Registers := 8     
+	                3 Bit    Registers := 1     
+	                2 Bit    Registers := 1     
+	                1 Bit    Registers := 81    
++---Muxes : 
+	   2 Input   59 Bit        Muxes := 5     
+	   4 Input   53 Bit        Muxes := 1     
+	   2 Input   36 Bit        Muxes := 29    
+	   4 Input   36 Bit        Muxes := 2     
+	   2 Input   32 Bit        Muxes := 3     
+	   6 Input   32 Bit        Muxes := 2     
+	   2 Input   29 Bit        Muxes := 10    
+	   2 Input   27 Bit        Muxes := 2     
+	   2 Input   26 Bit        Muxes := 9     
+	   2 Input   13 Bit        Muxes := 1     
+	   2 Input   12 Bit        Muxes := 10    
+	   2 Input   11 Bit        Muxes := 4     
+	   4 Input   11 Bit        Muxes := 1     
+	   2 Input   10 Bit        Muxes := 2     
+	   2 Input    8 Bit        Muxes := 2     
+	   6 Input    6 Bit        Muxes := 1     
+	   3 Input    6 Bit        Muxes := 1     
+	   2 Input    5 Bit        Muxes := 11    
+	   4 Input    5 Bit        Muxes := 1     
+	   6 Input    5 Bit        Muxes := 2     
+	   2 Input    4 Bit        Muxes := 13    
+	   4 Input    4 Bit        Muxes := 1     
+	   5 Input    3 Bit        Muxes := 1     
+	   2 Input    2 Bit        Muxes := 12    
+	   2 Input    1 Bit        Muxes := 30    
+	   4 Input    1 Bit        Muxes := 14    
+	   6 Input    1 Bit        Muxes := 9     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 90 (col length:60)
+BRAMs: 100 (col length: RAMB18 60 RAMB36 30)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:01:04 ; elapsed = 00:01:05 . Memory (MB): peak = 1768.289 ; gain = 983.043
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:01:10 ; elapsed = 00:01:11 . Memory (MB): peak = 1768.289 ; gain = 983.043
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:01:17 ; elapsed = 00:01:18 . Memory (MB): peak = 1849.488 ; gain = 1064.242
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:01:19 ; elapsed = 00:01:20 . Memory (MB): peak = 1849.539 ; gain = 1064.293
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:01:25 ; elapsed = 00:01:26 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:01:25 ; elapsed = 00:01:26 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:01:25 ; elapsed = 00:01:26 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:01:25 ; elapsed = 00:01:26 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:01:26 ; elapsed = 00:01:27 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:01:26 ; elapsed = 00:01:27 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-------+------+
+|      |Cell   |Count |
++------+-------+------+
+|1     |CARRY4 |    98|
+|2     |LUT1   |    57|
+|3     |LUT2   |  1333|
+|4     |LUT3   |   247|
+|5     |LUT4   |   263|
+|6     |LUT5   |   423|
+|7     |LUT6   |  1383|
+|8     |MUXF7  |   174|
+|9     |MUXF8  |     1|
+|10    |FDCE   |  1692|
+|11    |FDPE   |     7|
+|12    |FDRE   |   937|
++------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:01:26 ; elapsed = 00:01:27 . Memory (MB): peak = 2055.684 ; gain = 1270.438
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:01:14 ; elapsed = 00:01:24 . Memory (MB): peak = 2055.684 ; gain = 1198.465
+Synthesis Optimization Complete : Time (s): cpu = 00:01:26 ; elapsed = 00:01:27 . Memory (MB): peak = 2055.797 ; gain = 1270.438
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.042 . Memory (MB): peak = 2067.871 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 273 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_clock.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_clock.xdc]
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_benchmark_100mhz.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/a35t_benchmark_100mhz.xdc]
+Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/vivado_ooc.xdc]
+Finished Parsing XDC File [C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/constraints/vivado_ooc.xdc]
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.003 . Memory (MB): peak = 2071.664 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete | Checksum: 57637adc
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+61 Infos, 1 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:01:31 ; elapsed = 00:01:35 . Memory (MB): peak = 2071.664 ; gain = 1467.367
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+get_clocks: Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 2071.664 ; gain = 0.000
+# set clocks [get_clocks]
+# if {[llength $clocks] != 1 || [get_property NAME $clocks] ne "clk" ||
+#     abs([get_property PERIOD $clocks] - 10.0) > 0.000001} {
+#     error "Expected a single clock named clk with period 10 ns"
+# }
+# set unexpected [get_cells -quiet -hier -filter {
+#     IS_BLACKBOX || REF_NAME =~ BUFG* || REF_NAME =~ IBUF* || REF_NAME =~ OBUF* ||
+#     REF_NAME =~ DSP48* || REF_NAME =~ RAMB*
+# }]
+# if {[llength $unexpected]} { error "Unexpected primitives or black boxes: $unexpected" }
+# report_clocks -file [file join $out clocks.rpt]
+# report_utilization -file [file join $out utilization.rpt]
+# report_timing_summary -delay_type min_max -report_unconstrained -check_timing_verbose \
+#     -file [file join $out timing_summary.rpt]
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 4 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+# report_timing -delay_type max -max_paths 10 -file [file join $out setup.rpt]
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 4 CPUs
+INFO: [Timing 38-78] ReportTimingParams: -max_paths 10 -nworst 1 -delay_type max -sort_by slack.
+# report_timing -delay_type min -max_paths 10 -file [file join $out hold.rpt]
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: min.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 4 CPUs
+INFO: [Timing 38-78] ReportTimingParams: -max_paths 10 -nworst 1 -delay_type min -sort_by slack.
+# set registers [all_registers -clock $clocks]
+# if {![llength $registers]} { error "No registers on clk" }
+# report_timing -delay_type max -from $registers -to $registers -max_paths 10 \
+#     -file [file join $out reg2reg_setup.rpt]
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 4 CPUs
+INFO: [Timing 38-78] ReportTimingParams: -from_pins  -to_pins  -max_paths 10 -nworst 1 -delay_type max -sort_by slack.
+# report_timing -delay_type min -from $registers -to $registers -max_paths 10 \
+#     -file [file join $out reg2reg_hold.rpt]
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -1, Delay Type: min.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 4 CPUs
+INFO: [Timing 38-78] ReportTimingParams: -from_pins  -to_pins  -max_paths 10 -nworst 1 -delay_type min -sort_by slack.
+# write_xdc -force [file join $out effective_constraints.xdc]
+# write_checkpoint -force [file join $out synthesis.dcp]
+INFO: [Timing 38-480] Writing timing data to binary archive.
+Write ShapeDB Complete: Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.011 . Memory (MB): peak = 2071.664 ; gain = 0.000
+INFO: [Common 17-1381] The checkpoint 'C:/HCMUT/HK261/Do an 2/Posit_MAC/asic/genus_gpdk045_preroute/results/vivado/quire/synthesis.dcp' has been generated.
+# set status [open [file join $out status.txt] w]
+# puts $status "SYNTHESIS_COMPLETE tool=Vivado version=[version -short] part=$part top=$top"
+# close $status
+# close_project
+INFO: [Common 17-206] Exiting Vivado at Sat Nov 14 17:19:22 2026...

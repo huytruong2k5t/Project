@@ -1,0 +1,218 @@
+\section{Adder sáu tầng \texttt{posit\_add\_mo}}
+\label{sec:mo-adder}
+
+Adder nhận toán hạng A (tích) và B ($C$) từ \texttt{merge\_reg} và tính tổng có dấu
+theo đúng hợp đồng của reference core (Phụ lục~\ref{ch:design}): căn thang theo $sf$, cộng hoặc trừ độ
+lớn trên cửa sổ 31 bit Q29, jam phần dịch ra ngoài vào bit thấp nhất, rồi dò bit dẫn đầu
+và chuẩn hóa. Các khối tổ hợp của S3--S5 dùng lại nguyên trạng từ reference core; thay đổi
+nằm ở cách chia S1/S2 và ở phần giải mã trước cuối S5.
+Thuật toán~\ref{alg:mo-add} tóm tắt sáu tầng. Hình~\ref{fig:mo-adder}--\ref{fig:mo-adder-s5}
+trình bày logic tổ hợp của từng tầng. Giữa hai tầng, đường dữ liệu chính và những trường
+ghi \textit{Bus đi thẳng} được chốt cùng nhau để dấu, thang và cờ đi theo đúng toán hạng.
+
+\begin{reportpseudocode}{alg:mo-add}{Cộng Posit(32,3) sáu tầng co giãn, có giải mã trước cho packer (\texttt{posit\_add\_mo}).}
+  {$A=(s_A,z_A,\eta_A,sf_A,f_A)$, $B=(s_B,z_B,sf_B,f_B)$ với $f_A,f_B$ 26 bit; cờ $\mathrm{fl}_{in}$}
+  {$s$, $z$, $\eta$, $\mathrm{frac}[28{:}0]$, sticky $\sigma$, cờ $\mathrm{fl}$, trường regime $(r,o,e)$ và ba cờ dải của $sf$}
+  \ALn{\kw{procedure} \fn{Add}$(A,B,\mathrm{fl}_{in})$}{}
+  \ALs[1]{Tầng S1a: so sánh thang}
+  \ALn[1]{$\lambda\gets(sf_A<sf_B)$;\quad $\delta\gets|sf_A-sf_B|$}{dấu của $sf_A-sf_B$\kern-.082em}
+  \ALn[1]{$a\gets\lnot z_A\land\bigl(z_B\lor(\lnot\lambda\land(sf_A\ne sf_B\lor f_A\ge f_B))\bigr)$}{$A$ có độ lớn lớn hơn}
+  \ALn[1]{$\mathrm{clamped}\gets(\delta>28)$}{$28=F+2$}
+  \ALn[1]{$sf_{\mathrm{base}}\gets\bigl(\lnot z_A\land(z_B\lor\lnot\lambda)\bigr)\ ?\ sf_A:sf_B$}{không chờ so sánh fraction}
+  \ALn[1]{$\nu\gets\lnot z_A\land\lnot z_B$;\quad $\mathrm{sub}\gets\nu\land(s_A\ne s_B)$;\quad $\eta\gets\eta_A\lor\eta_B\lor\mathrm{fl}_{in}.\mathrm{nar}$}{}
+  \ALs[1]{Tầng S1b: hoán đổi và dịch thô}
+  \ALn[1]{$(f_X,f_Y,s_X)\gets a\ ?\ (f_A,f_B,s_A):(f_B,f_A,s_B)$}{một LUT3 mỗi bit}
+  \ALn[1]{$y\gets(1.f_Y\,\|\,000)\gg8\cdot\delta[4{:}3]$;\quad $t\gets$ OR các bit bị đẩy ra}{dịch theo bội 8}
+  \ALs[1]{Tầng S2: dịch tinh và jam}
+  \ALn[1]{$y\gets y\gg\delta[2{:}0]$;\quad $t\gets t\ \lor$ OR các bit bị đẩy ra}{hai mức MUX}
+  \ALn[1]{\kw{if} $\lnot\nu\lor\mathrm{clamped}$ \kw{then} $y[29{:}1]\gets0$}{}
+  \ALn[1]{$y[0]\gets\nu\land(y[0]\lor t\lor\mathrm{clamped})$;\quad $\tau\gets\nu\land(t\lor\mathrm{clamped})$}{jam vào LSB}
+  \ALs[1]{Tầng S3: cộng hoặc trừ}
+  \ALn[1]{$M\gets\mathrm{sub}\ ?\ (1.f_X\,\|\,000)-y:(1.f_X\,\|\,000)+y$}{cửa sổ 31 bit Q29}
+  \ALn[1]{$sf_{\mathrm{inc}}\gets sf_{\mathrm{base}}+1$}{}
+  \ALs[1]{Tầng S4: dò bit dẫn đầu}
+  \ALn[1]{$K\gets\fn{Lod}_{31}(M)$;\quad $\ell\gets M[30]\land M[0]$}{LOD radix-4}
+  \ALn[1]{$q\gets\bigl(M[29{:}2],\ M[1]\lor\ell,\ M[0]\bigr)$;\quad $\sigma\gets\tau\lor\ell$}{gộp bit rơi khi tràn}
+  \ALs[1]{Tầng S5: chuẩn hóa và giải mã trước}
+  \ALn[1]{$\mathrm{frac}\gets(q\ll K)[29{:}1]$;\quad $sf\gets sf_{\mathrm{inc}}-K$}{bỏ bit dẫn đầu}
+  \ALn[1]{$z\gets\lnot\eta\land\bigl((z_A\land z_B)\lor M=0\bigr)$;\quad $s\gets\eta\ ?\ 1:(z\ ?\ 0:s_X)$}{}
+  \ALn[1]{$\mathrm{fl}\gets\mathrm{fl}_{in}$;\quad $\mathrm{fl}.\mathrm{inexact}\gets\mathrm{fl}.\mathrm{inexact}\lor(\lnot z\land\sigma)$}{NaR: $\mathrm{fl}\gets\texttt{10000}$}
+  \ALn[1]{$r\gets\lnot sf[10]$;\quad $o\gets sf[7{:}3]\oplus sf[10]^{5}$;\quad $e\gets sf[2{:}0]$}{regime cho packer}
+  \ALn[1]{tính cờ $sf\ge240$, $sf>240$, $sf<-240$}{}
+  \ALn[1]{\kw{return} $(s,z,\eta,\mathrm{frac},\sigma,\mathrm{fl},r,o,e)$}{kèm ba cờ dải của $sf$}
+  \ALn{\kw{end procedure}}{}
+\end{reportpseudocode}
+
+\paragraph{S1a: so sánh.} \texttt{posit\_add\_prepare\_mo} tính
+$\Delta_{AB}=sf_A-sf_B$ và $\Delta_{BA}=sf_B-sf_A$ trên 12 bit có dấu. Dấu của
+$\Delta_{AB}$ cho ngay $sf_A<sf_B$ không cần bộ so sánh riêng. Toán hạng lớn hơn được
+chọn làm X theo
+$\texttt{choose\_a}=\lnot Z_A\land\bigl(Z_B\lor(sf_A\ge sf_B\land(sf_A\neq sf_B\lor
+f_A\ge f_B))\bigr)$; độ dịch \texttt{shift\_amount} là năm bit thấp của hiệu dương;
+\texttt{clamped} bật khi hiệu vượt $28$ ($=F+2$), lúc đó Y chỉ còn đóng góp qua jam.
+Thang cơ sở $sf_{\mathrm{base}}$ chỉ phụ thuộc so sánh thang, không chờ so sánh fraction
+26 bit. Ở reference core, các phép tính này và MUX hoán đổi 52 bit nằm chung một tầng; ở
+bản thử đầu của \texttt{mo}, critical path đi vào tầng S1 này dài $5{,}36$\,ns.
+Hình~\ref{fig:mo-adder} cho thấy hai MUX riêng lấy độ dịch từ hiệu thang và lấy
+$sf_{\mathrm{base}}$ từ hai thang đầu vào. Fraction và dấu hai toán hạng được giữ tới
+S1b để chọn theo \texttt{choose\_a} đã chốt.
+
+\input{chapters/datapath/mo_adder}
+
+\paragraph{S1b: hoán đổi và dịch thô.} Với \texttt{choose\_a} đã chốt, MUX hoán đổi chỉ
+còn một LUT3 mỗi bit. Cùng tầng, Y (gồm hidden bit và ba vị trí bảo vệ,
+$\{1,f_Y,000\}$, 30 bit) được dịch thô theo \texttt{shift[4:3]} một bội số 8 bit; các
+khối 4 bit bị dịch ra được OR thành đuôi thô \texttt{s1b\_ctail\_d}, và 7 bit có thể bị
+dịch ra ở bước tinh được chọn sẵn thành \texttt{sel\_g}. Như vậy S2 không cần nhìn lại
+toàn bộ 31 bit để tính sticky. Trong Hình~\ref{fig:mo-adder-s1b},
+\texttt{shift[4:3]} đồng thời điều khiển các nhánh chọn \texttt{y\_coarse},
+\texttt{sel\_g} và đuôi thô \texttt{coarse\_tail}. Ba bit thấp của độ dịch
+được chuyển tiếp dưới tên \texttt{shift\_lo}.
+
+\modatapath{add-s1b}{fig:mo-adder-s1b}{Datapath tầng S1b của Adder với các MUX chọn X/Y, dịch thô và gom đuôi.}
+
+\paragraph{S2: dịch tinh và jam.} \texttt{posit\_add\_align\_mo} dịch thêm $0..7$ bit:
+MUX 4:1 theo \texttt{shift\_lo[2:1]} rồi MUX 2:1 theo \texttt{shift\_lo[0]}, tức đúng hai
+mức LUT. Đuôi tinh là OR của các bit \texttt{sel\_g} có chỉ số nhỏ hơn độ dịch, chia thành
+ba nhóm $f_0,f_1,f_2$. Bit thấp nhất của Y sau căn chỉnh là
+$y[0]=\texttt{both\_nonzero}\land(\texttt{clamped}\lor\texttt{shifted}[0]\lor\mathrm{tail}_{raw})$,
+trong đó $\mathrm{tail}_{raw}$ là OR của đuôi thô và $f_0,f_1,f_2$. Khi \texttt{clamped},
+các bit $y[29{:}1]$ bằng 0 và Y chỉ còn là jam. Hình~\ref{fig:mo-adder-s2} cũng tách
+đường \texttt{tail} chuyển sang S3. Đường này ghi nhận phần nằm ngoài cửa sổ căn chỉnh
+và không gộp $\texttt{shifted}[0]$ vào cờ.
+
+\modatapath{add-s2}{fig:mo-adder-s2}{Datapath tầng S2 của Adder với dịch tinh, jam ở $y[0]$ và đường \texttt{tail}.}
+
+\paragraph{S3: cộng hoặc trừ độ lớn.} Từ fraction của X, tầng S3 ghép
+$X=\{0,1,f_X,000\}$ rồi dùng \texttt{subtract} chọn kết quả $X+Y$ hoặc $X-Y$ trên
+31 bit. Nhánh thang chạy song song, tính $sf_{\mathrm{inc}}=sf_{\mathrm{base}}+1$ để
+hiệu chỉnh thang theo số đếm bit dẫn đầu ở S5 (Hình~\ref{fig:mo-adder-s3}).
+
+\modatapath{add-s3}{fig:mo-adder-s3}{Datapath tầng S3 của Adder với mạch cộng trừ độ lớn và tính trước thang.}
+
+\paragraph{S4: dò bit dẫn đầu.} LOD radix-4 đọc độ lớn $M$ để tìm số vị trí dịch $K$,
+còn phép OR toàn từ tạo cờ \texttt{nonzero}. Khi $M[30]=1$, bit jam từ $M[0]$
+được giữ qua $\ell=M[30]\land M[0]$. Tầng này ghép hạt chuẩn hóa
+$\{M[29{:}2],M[1]\lor\ell,M[0]\}$ và chuyển $\texttt{tail}\lor\ell$ sang S5 làm
+sticky thô (Hình~\ref{fig:mo-adder-s4}).
+
+\modatapath{add-s4}{fig:mo-adder-s4}{Datapath tầng S4 của Adder với LOD, hạt chuẩn hóa và sticky thô.}
+
+\paragraph{S5: chuẩn hóa và giải mã trước.} Hạt chuẩn hóa 30 bit được dịch trái
+$K$ vị trí. Các bit $[29{:}1]$ tạo \texttt{frac\_hi}, trong khi nhánh thang tính
+$sf=sf_{\mathrm{inc}}-K$. Các cờ \texttt{both\_zero}, \texttt{nonzero} và NaR xác
+định Zero và dấu đầu ra. Khi không phải Zero hay NaR, sticky thô được OR vào cờ
+\texttt{inexact}. Nhánh bên phải Hình~\ref{fig:mo-adder-s5} dùng $sf$ đã chuẩn hóa để
+tính trước các trường cho Packer theo
+\begin{equation}
+  \texttt{first\_reg}=\lnot sf[10],\quad
+  \texttt{offset}=sf[7{:}3]\oplus sf[10]^{5},\quad
+  \texttt{sf\_lo}=sf[2{:}0],
+\end{equation}
+và kiểm tra ba điều kiện $sf\ge240$, $sf>240$ và $sf<-240$.
+\texttt{first\_reg} là bit regime đầu,
+\texttt{offset} là độ dài regime trừ một (giá trị $k$ hoặc $-k-1$ theo dấu), \texttt{sf\_lo}
+là ba bit mũ. Adder chốt ba trường này và các cờ dải cùng \texttt{frac\_hi}, sticky,
+dấu và cờ ngoại lệ để Packer có thể dựng regime và phân loại ngay ở P1.
+
+\modatapath{add-s5}{fig:mo-adder-s5}{Datapath tầng S5 của Adder với chuẩn hóa, xử lý cờ và giải mã trước cho Packer.}
+
+\paragraph{Điều khiển co giãn.} Mỗi tầng $k\in\{0..5\}$ có \texttt{valid\_q}[$k$] với
+$\texttt{ready}_k=\lnot\texttt{valid\_q}[k]\lor\texttt{ready}_{k+1}$ và
+$\texttt{ready}_6=$\texttt{in\_ready} của packer. FF dữ liệu của các tầng S1a--S4 chỉ nạp
+khi $\texttt{ready}_k\land\texttt{valid\_q}[k-1]$, nên bọt khí trong pipeline không ghi đè dữ
+liệu; register ra của S5 nạp khi $\texttt{ready}_5$ và được \texttt{valid\_q}[5] che ở cổng
+ra. \texttt{in\_ready} của adder không còn phụ thuộc \texttt{meta\_sync2}; trạng thái
+reset được bảo đảm vì mọi \texttt{valid\_q} về 0. Adder dùng $514$ LUT và $436$ FF, so
+với $385$ LUT và $304$ FF của \texttt{posit\_add}; phần tăng là tầng S1b (dữ liệu Y đã dịch
+thô 30 bit, \texttt{sel\_g}, cờ) và các register giải mã trước.
+
+\section{Packer \texttt{posit\_pack\_mo}}
+\label{sec:mo-packer}
+
+Packer giữ hai tầng như reference core (Phụ lục~\ref{ch:design}) nhưng đổi
+nội dung từng tầng và thêm một khe đệm (Hình~\ref{fig:mo-packer}).
+Thuật toán~\ref{alg:mo-pack} trình bày P1 (\texttt{posit\_pack\_prepare\_mo}), đệm hai
+khe và P2 (\texttt{posit\_pack\_finish\_mo}); chi tiết hiện thực nằm ở các đoạn bên dưới.
+
+\input{chapters/datapath/mo_packer}
+
+\begin{reportpseudocode}{alg:mo-pack}{Đóng gói và làm tròn RNE hai tầng, có đệm hai khe (\texttt{posit\_pack\_mo}).}
+  {từ adder: $s,z,\eta$, $(r,o,e)$, cờ dải của $sf$, $\mathrm{frac}[28{:}0]$, sticky $\sigma$, cờ $\mathrm{fl}$}
+  {từ mã $d[31{:}0]$, cờ $\mathrm{fl}=\{\texttt{nar},\texttt{sat\_max},\texttt{sat\_min},\texttt{inexact},\texttt{approx\_cut}\}$}
+  \ALn{\kw{procedure} \fn{Pack}}{}
+  \ALs[1]{Tầng P1: dựng regime, sticky và phân loại}
+  \ALn[1]{$H\gets\bigl(r,\ \lnot r,\ e,\ \mathrm{frac}[28{:}1]\bigr)$}{33 bit cao của chuỗi mã hóa}
+  \ALn[1]{$H_s\gets H\gg_r o$\label{ln:pack-shift}}{dịch phải điền $r$, ba mức MUX}
+  \ALn[1]{$(m,G,R)\gets\bigl(H_s[32{:}2],\ H_s[1],\ H_s[0]\bigr)$}{độ lớn, Guard, Round}
+  \ALn[1]{$S\gets\sigma\lor\mathrm{frac}[0]\ \lor$ OR các bit của $H$ bị đẩy ra}{song song dòng~\ref{ln:pack-shift}}
+  \ALn[1]{$\mathrm{ovf}\gets(sf>240)\lor(\mathrm{frac}\ne0)\lor\sigma$}{phần vượt maxpos}
+  \ALn[1]{$\eta_{\mathrm{eff}}\gets\eta\lor\mathrm{fl}.\mathrm{nar}$;\quad $\mathrm{fl}[4]\gets0$}{}
+  \ALn[1]{\kw{if} $\eta_{\mathrm{eff}}$ \kw{then} $(\mathrm{sel},\mathrm{fl})\gets(\mathrm{NAR},\texttt{10000})$}{}
+  \ALn[1]{\kw{else if} $z$ \kw{then} $\mathrm{sel}\gets\mathrm{ZERO}$}{}
+  \ALn[1]{\kw{else if} $sf\ge240$ \kw{then} $\mathrm{sel}\gets\mathrm{MAXPOS}$;\quad $\mathrm{fl}.\{\texttt{sat\_max},\texttt{inexact}\}\mathrel{|}=\mathrm{ovf}$}{bão hòa}
+  \ALn[1]{\kw{else if} $sf<-240$ \kw{then} $\mathrm{sel}\gets\mathrm{MINPOS}$;\quad $\mathrm{fl}.\{\texttt{sat\_min},\texttt{inexact}\}\gets1$}{bão hòa}
+  \ALn[1]{\kw{else if} $o\ge30$ \kw{then} $\mathrm{sel}\gets r\ ?\ \mathrm{NORM\_MAX}:\mathrm{NORM\_MIN}$}{regime chiếm hết từ mã}
+  \ALn[1]{\kw{else} $\mathrm{sel}\gets\mathrm{NORMAL}$}{}
+  \ALs[1]{Đệm hai khe giữa P1 và P2}
+  \ALn[1]{khe chính rảnh hoặc chuyển được sang P2 thì nạp, ưu tiên lấy từ khe phụ}{}
+  \ALn[1]{nếu khe chính không nhận, giữ kết quả P1 mới tới trong khe phụ còn trống}{\texttt{in\_ready} từ FF}
+  \ALs[1]{Tầng P2: làm tròn và đóng gói}
+  \ALn[1]{$u\gets G\land(m[0]\lor R\lor S)$}{RNE}
+  \ALn[1]{$d_N\gets\bigl((0\,\|\,m)\oplus s^{32}\bigr)+(s\oplus u)$}{làm tròn và bù hai chung carry}
+  \ALn[1]{$d\gets(\mathrm{sel}=\mathrm{NORMAL})\ ?\ d_N:\fn{Special}(\mathrm{sel},s)$}{$0$, NaR, $\pm$maxpos, $\pm$minpos}
+  \ALn[1]{\kw{if} $\mathrm{sel}\in\{\mathrm{NORMAL},\mathrm{NORM\_MAX},\mathrm{NORM\_MIN}\}$ \kw{then} $\mathrm{fl}.\texttt{inexact}\mathrel{|}=G\lor R\lor S$}{}
+  \ALn[1]{\kw{return} $(d,\mathrm{fl})$}{}
+  \ALn{\kw{end procedure}}{}
+\end{reportpseudocode}
+
+\paragraph{P1: dịch 33 bit và sticky chính xác.} Từ các trường giải mã trước, P1 dựng
+33 bit cao của chuỗi mã hóa $\{r,\bar r,sf_{lo},\mathrm{frac}[28{:}1]\}$ với
+$r=$\texttt{first\_reg}, rồi dịch phải \texttt{offset} bit, điền bằng $r$ để tạo chuỗi
+regime. Bộ dịch có ba mức (bội 8 theo \texttt{offset[4:3]}, bội 2 theo
+\texttt{offset[2:1]}, 1 bit theo \texttt{offset[0]}). Kết quả cho \texttt{mag\_trunc[30:0]}
+cùng bit Guard và Round. Reference core dịch toàn bộ 59 bit; bản \texttt{\_mo} chỉ dịch
+33 bit vì các bit thấp hơn chỉ ảnh hưởng tới Sticky. Sticky được tính song song, chính
+xác, bằng OR khối: các khối 4 bit bị dịch ra trọn vẹn theo \texttt{offset[4:3]}, các bit lẻ
+theo \texttt{offset[2:0]} (cùng cách với S1b/S2 của adder), cộng thêm \texttt{frac[0]} và
+sticky từ adder.
+
+Nhánh bên phải Hình~\ref{fig:mo-packer} tính \texttt{nar\_eff} bằng OR giữa
+\texttt{is\_nar} và \texttt{flags\_in[4]}. Bộ mã hóa ưu tiên lần lượt xét NaR, Zero,
+MAXPOS và MINPOS. Sau các kiểm tra này, \texttt{offset}$\ge30$ chọn
+\texttt{NORM\_MAX} hoặc \texttt{NORM\_MIN} theo bit regime đầu, còn các giao dịch
+khác vào \texttt{NORMAL}. Với MAXPOS, OR của cờ $sf>240$, các bit fraction và sticky
+xác định có bật thêm \texttt{sat\_max} cùng \texttt{inexact} hay không. MINPOS bật
+\texttt{sat\_min} và \texttt{inexact}. NaR xuất mẫu cờ \texttt{10000}.
+
+\paragraph{Đệm hai khe sau P1.} Nếu dùng tầng co giãn thường, \texttt{in\_ready} của packer
+ là $\lnot\texttt{valid}\lor\texttt{out\_ready}$ và \texttt{out\_ready} từ bên
+ngoài sẽ đi tổ hợp qua sáu tầng \texttt{ready} của adder tới \texttt{merge\_reg} và các
+lane. \texttt{posit\_pack\_mo} đặt hai khe sau P1: khe chính \texttt{p1\_*\_q} và khe phụ
+\texttt{p1\_skid\_*\_q}. Khe phụ chỉ nạp khi có dữ liệu tới mà khe chính không nhận được;
+khi khe chính được giải phóng, nó lấy dữ liệu từ khe phụ trước. Nhờ đó
+\texttt{in\_ready}$=\lnot$\texttt{p1\_skid\_valid\_q} là đầu ra register, chuỗi
+\texttt{ready} của adder bắt đầu từ một FF, và throughput vẫn là một transaction mỗi chu
+kỳ khi không bị nghẽn. Khe phụ chỉ được dùng khi có nghẽn, nên không thêm độ trễ trên
+đường bình thường. Trên hình, mỗi khe giữ một nhóm 43 bit gồm độ lớn 31 bit,
+G/R/S, dấu, mã chọn 3 bit và 5 cờ. MUX trước khe chính chọn dữ liệu từ khe phụ
+khi \texttt{p1\_skid\_valid\_q} bật. P2 chỉ chốt cặp từ mã và cờ khi
+$\texttt{p2\_ready}\land\texttt{p1\_main\_valid\_q}$.
+
+\paragraph{P2: làm tròn và mã hóa.} \texttt{posit\_pack\_finish\_mo} tính
+$\texttt{round\_up}=G\land(L\lor R\lor S)$ (RNE, $L$ là bit thấp nhất của
+\texttt{mag\_trunc}) và gộp bù hai với làm tròn trong một chuỗi carry:
+\begin{equation}
+  d=\bigl(\{0,\texttt{mag\_trunc}\}\oplus s^{32}\bigr)+\bigl(s\oplus\texttt{round\_up}\bigr),
+\end{equation}
+vì $-(m+u)=\overline{m}+1-u$. MUX đầu ra trong Hình~\ref{fig:mo-packer}
+chọn kết quả của bộ cộng ở nhánh \texttt{NORMAL}. Các đường mã điểm biên chọn
+$\pm$maxpos hoặc $\pm$minpos theo dấu. Zero và NaR lần lượt chọn hằng
+\texttt{0x00000000} và \texttt{0x80000000}. Các bản trước
+\texttt{1b3} còn hai cây AND/OR 31 bit để phát hiện tràn khi kẹp biên ở P2; trong chế độ NORMAL
+($-240\le sf\le239$) \texttt{offset} không vượt quá 29, và mọi trường hợp
+\texttt{offset}$\ge30$ đã được P1 xếp vào NORM\_MAX/NORM\_MIN, nên hai cây này được bỏ.
+Đường cờ OR thêm $G\lor R\lor S$ vào \texttt{inexact} theo điều kiện chọn một trong các nhánh
+\texttt{NORMAL}, \texttt{NORM\_MAX} và \texttt{NORM\_MIN}. Với NaR, cờ ra là
+\texttt{10000}. Các nhánh Zero, MAXPOS và MINPOS chuyển tiếp cờ của P1.
+Packer dùng $100$ LUT và $155$ FF; phần lớn FF tăng thêm (so với $83$) là khe phụ.

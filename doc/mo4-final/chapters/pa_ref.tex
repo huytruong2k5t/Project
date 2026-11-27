@@ -1,0 +1,110 @@
+\chapter{Reference core MAC-F và hai kiến trúc đối chứng}
+\label{ch:design}
+
+Phụ lục này tóm tắt lõi đơn transaction \texttt{MAC-F} (reference model differential của
+\texttt{mo4}) và hai kiến trúc đối chứng \texttt{MAC-NF}, \texttt{MAC-Quire}: cấu trúc,
+khối lượng verification và các số đo chính không có trong thân báo cáo.
+
+\section{Datapath của MAC-F}
+
+\input{chapters/datapath/mac}
+
+Wrapper nhận một transaction khi cả ba Parser cùng sẵn sàng và giữ cờ \texttt{busy\_q} tới
+khi kết quả rời cổng ra, nên tại mỗi thời điểm chỉ có một transaction trong lõi. Ba Parser
+hai tầng giải mã A/B/C cùng lúc; khối OPS chọn vai $X/Y$ và cộng thang
+$sf_A+sf_B$; context của $C$ (fraction 26 bit, $sf$, dấu, cờ Zero/NaR) được giữ tới khi tích
+sẵn sàng. Iterative multiplier \texttt{FULL\_TERM26/Q24} cần $\max(1,t)+3$ chu kỳ với
+$t=\min(\mathrm{popcount}(X),n)$. Tại \texttt{core\_done}, tích Q24 được chuẩn hóa và đưa cùng
+$C$ vào adder 5 tầng co giãn S1--S5 (căn thang, cộng/trừ trên cửa sổ 31 bit, jam phần dịch
+ra, LOD và chuẩn hóa), rồi tới packer 2 tầng (P1 tạo G/R/S và phân loại, P2 làm tròn RNE,
+kẹp và mã hóa dấu). Một transaction khác 0 mất
+\[
+  T_F(t) = 13 + \max(1,t) \in [14, 25] \text{ chu kỳ},
+\]
+gồm Parser 2, nạp context/T1 3, lặp $\max(1,t)$, adder 5, packer 2 và 1 chu kỳ chuyển
+\texttt{in\_ready}. Reset xóa mọi valid và context; cấu hình OPS ngoài $\{0,1\}$ hoặc
+$n>12$ bị chặn ở đầu vào. Chương~\ref{ch:mo-design} (Bảng~\ref{tab:mo-rtl-delta}) liệt kê
+những gì \texttt{mo4} thay đổi so với lõi này.
+
+\paragraph{MAC-NF.} Tích đi qua một packer tích 2 tầng và một Parser tích tổ hợp rồi mới tới
+adder, tức tích bị làm tròn về Posit trước khi cộng với $C$. Ba tầng register thêm làm
+$T_{NF}(t) = T_F(t) + 3 \in [17, 28]$.
+
+\paragraph{MAC-Quire.} Tích được căn sang lưới $2^{-480}$ và cộng vào register có dấu 972 bit,
+cập nhật theo từng từ 36 bit với carry/borrow qua ranh giới từ. Giao diện lệnh gồm
+\texttt{CLEAR} (3 chu kỳ, xóa $Q$ và bộ đếm), \texttt{MAC} ($T_F(t)+23 \in [37,48]$ chu kỳ,
+ack sau khi state đã commit) và \texttt{READ} (59 chu kỳ, quét $Q$, làm tròn RNE một lần,
+giữ nguyên state). Mỗi chuỗi tối đa $1.024$ MAC.
+
+\paragraph{Giao diện.} \texttt{MAC-F} và \texttt{MAC-NF} dùng cùng tập cổng với \texttt{mo4}
+(Bảng~\ref{tab:mo-ports}) và có thêm cổng \texttt{cfg\_ops[1:0]} chọn chính sách \texttt{OPS}
+(\texttt{0}: luôn lấy $A$ làm $X$; \texttt{1}: \texttt{OPS1}), được chốt cùng \texttt{cfg\_n}
+ở cạnh bắt tay đầu vào. \texttt{MAC-Quire} không có cổng \texttt{c} vì số hạng cộng là trạng
+thái nội bộ $Q$; thay vào đó \texttt{q\_cmd} chọn lệnh \texttt{CLEAR}/\texttt{MAC}/\texttt{READ},
+\texttt{out\_cmd} cho biết kết quả ở cổng ra thuộc lệnh nào, và \texttt{q\_overflow} báo bộ
+tích lũy vượt dải 972 bit. Các cổng \texttt{d[31:0]}, \texttt{flags[4:0]} và cặp bắt tay
+\texttt{valid}/\texttt{ready} giống nhau ở cả bốn lõi.
+
+\section{Verification của reference core}
+\label{app:ref-verif}
+
+Bảng~\ref{tab:ref-verif-summary} ở Chương~\ref{ch:evaluation} tổng hợp khối lượng; dưới đây
+là các chi tiết bổ sung.
+\begin{itemize}
+  \item \textbf{Regression hỗn hợp.} $100.518$ transaction được nhận ở \texttt{MAC-F}
+        ($100.000$ hoàn tất, 518 bị hủy do reset) và $100.600$ ở \texttt{MAC-NF}, phủ 26 tổ
+        hợp \texttt{cfg\_ops}/\texttt{cfg\_n}, có backpressure, reset và hồi tiếp $C$; thêm
+        $10.000$ vectơ mỗi lõi sau tối ưu tách tải tầng S1. 0 sai lệch.
+  \item \textbf{Coverage.} Trên RTL cuối, $130.000$ transaction có đầu dò mỗi lõi:
+        \texttt{MAC-F} thô $90{,}91\%$ line / $88{,}89\%$ branch / $93{,}03\%$ toggle, sau 8
+        waiver $96{,}30\%$ / $100\%$; \texttt{MAC-NF} thô $91{,}98\%$ / $88{,}37\%$ /
+        $93{,}63\%$, sau 10 waiver $98{,}03\%$ / $100\%$. Các nhánh bị waiver là nhánh stall
+        nội bộ giữa các tầng (\texttt{ready0..ready4}, \texttt{p1\_ready}, \texttt{p2\_ready}),
+        chỉ xảy ra khi có từ hai transaction trở lên trong pipeline. Một testbench riêng nối
+        thẳng Parser$\to$adder$\to$packer ở $II=1$ ($20.000$ vectơ, $14.328$ chu kỳ stall) phủ
+        $100\%$ các nhánh đó. Functional coverage đạt $516/516$ bin sau $2.600.000$
+        transaction.
+  \item \textbf{Trace giao thức.} $1.500$ vectơ trên \texttt{ModelSim}: $1.491$ hoàn tất,
+        9 bị hủy do reset, $5.438$ chu kỳ stall, 929 chuỗi hồi tiếp dài tối đa 68; latency
+        quan sát $13$--$24$ chu kỳ (\texttt{MAC-F}) và $16$--$27$ (\texttt{MAC-NF}). Mẫu
+        FT-05 ($A=\texttt{0x1c900000}$, $B=\texttt{0x3c820000}$, $C=0$) cho $M=24\,224\,768$,
+        $sf=-11$, 2 vòng và kết quả \texttt{0x1ae34800}, \texttt{flags=0x00} ở cả RTL lẫn
+        golden model.
+  \item \textbf{\texttt{MAC-Quire}.} 48 chuỗi $L=16..1.024$ ($16.320$ MAC, 96 lệnh
+        \texttt{CLEAR/READ}), 0 sai lệch so với golden model BigInt trên lưới 972 bit.
+\end{itemize}
+
+\section{Đánh giá chi tiết}
+\label{app:ref-eval}
+
+\paragraph{Nhóm ép triệt tiêu $C=R(-P)$.} $125.668$ mẫu hữu hạn được đo bằng khoảng cách
+mã và $|err|/|P|$. $4.272$ mẫu có $r=0$: hai lõi hòa ở mọi ca. $108.703$ ca gần 0: trung vị
+$|err|/|P|$ là $1{,}63{\times}10^{-4}$ (NF) và $1{,}62{\times}10^{-4}$ (F). $12.693$ mẫu lớp
+\texttt{regular} (khi $|P|$ vượt dải nên $R(-P)$ bị kẹp): \texttt{MAC-NF} có trung vị khoảng
+cách mã $2{,}15{\times}10^9$ và đỉnh $|err|/|P|$ tới $2^{240}$, còn \texttt{MAC-F} giữ trung vị
+bằng 0 và đỉnh $1{,}00$.
+
+\paragraph{Chuỗi tích lũy.} 48 chuỗi cố định (cùng dấu, xen dấu, gần triệt tiêu;
+$L\in\{16,64,256,1.024\}$) cho số chu kỳ đúng theo $T_F=\sum(13+\max(1,t_i))$,
+$T_{NF}=T_F+3L$, $T_{\text{Quire}}=T_F+23L+62$ (Bảng~\ref{tab:chain-cycles}). Ở chuỗi gần
+triệt tiêu dài $1.024$, trung vị sai số tuyệt đối của \texttt{MAC-Quire} là
+$1{,}73{\times}10^{-8}$ so với $2{,}17{\times}10^{-5}$ của hai lõi tích lũy theo mã Posit.
+
+\input{chapters/tables/chain_cycles}
+
+\paragraph{Đóng timing.} Sau routing ở $10$\,ns, critical path R2R của \texttt{MAC-F} nằm ở
+tín hiệu chọn toán hạng tầng S1 (62 nhánh tải); tách tín hiệu này thành bốn nhánh cân bằng
+(không đổi datapath, số FF hay latency) nâng WNS R2R từ $+2{,}768$ lên $+3{,}524$\,ns với
+1.221 LUT / 781 FF. Các đợt quét multi-strategy sau đó cho mức đã verify ở
+Bảng~\ref{tab:fmax-sweep-summary}. \texttt{MAC-Quire} trượt $-0{,}187$\,ns sau routing ở
+$10$\,ns ($98{,}16$\,MHz) do critical path dài 17 logic level trong mạch giải mã chọn từ
+của bank tích lũy.
+
+\input{chapters/tables/fmax_sweep_summary}
+
+\paragraph{Throughput, công suất \textit{vectorless} và \texttt{Xilinx FP32}.}
+Bảng~\ref{tab:fpga-power-throughput} dùng \texttt{report\_power} \textit{vectorless} ở
+$100$\,MHz (độ phân giải $\pm 0{,}5$\,mW), nên chỉ so được các lõi trong bảng với nhau; số
+SAIF của \texttt{mo4} ở Bảng~\ref{tab:multilane-energy-saif}.
+
+\input{chapters/tables/fpga_power_throughput}

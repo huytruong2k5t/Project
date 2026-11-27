@@ -2,6 +2,8 @@
 
 **v1.29 — 04/11/2026.** Sinh viên: Đan Huy. Giữ hợp đồng approximate12/FULL_TERM của NF/F; **chốt phương án A cho NF/F**: hai lõi `posit_mac_nf` và `posit_mac_f` mục tiêu là lõi nhân–cộng thuần túy feed-forward (`D = A × B + C`), gỡ thanh ghi hồi tiếp nội bộ `accumulator_q` cùng `acc_mode`/`acc_clr` khỏi top IP để loại nút thắt F2F `accumulator_q → Parser C` (việc tích lũy lặp Posit32 nếu cần được đặt ở thanh ghi/harness bên ngoài cấp vào cổng `c`). Khóa quire Q12-1024 (W972/grid2^-480), hiện thực và kiểm chức năng. Không hạ ngưỡng nghiệm thu. Quire10M MAC/0 mismatch; timing100MHz chưa đạt, chưa gắn nhãn MAC_Q12_VERIFIED. Nhật ký, số đo và PASS riêng từng snapshot ở `results/`, [tiến độ](docs/TIEN_DO_DO_AN.md) và [Optimization](../doc/Optimization.md).
 
+**v1.30 — 21/11/2026 (bổ sung, người dùng chốt).** **OPS1 là hành vi chuẩn của IP:** bộ nhân luôn chọn toán hạng có popcount nhỏ nhất trong 12 bit fraction làm X (hòa chọn A). Top đa làn `posit_mac_f_mo` (§4.2a, RTL khóa `MAC_F_MO_POSIT32_ES3_200MHZ_20261121`) là lõi chính, hiện thực cố định hành vi này và **không có cổng `cfg_ops`**. Việc không có `cfg_ops` là đúng spec, không phải giới hạn. NF/F giữ nguyên cổng `cfg_ops` 2 bit làm lõi tham chiếu; OPS0 chỉ còn dùng để khảo sát đánh đổi trên lõi tham chiếu.
+
 ## 1. Mục tiêu và phạm vi
 
 Thiết kế bằng SystemVerilog hai lõi nhân–cộng **non-fused (NF)** và **fused (F)** cho duy nhất **Posit(32,3)**. Cả hai dùng bộ nhân dịch–cộng approximate, giữ 12 bit fraction đầu vào, tích FULL_TERM 26 bit/Q24 và tối đa 12 vòng fraction để tính `D = A × B + C` theo luồng thẳng (feed-forward). NF/F khác vị trí làm tròn tích, không phải hai chế độ exact/approximate.
@@ -46,12 +48,12 @@ Các yêu cầu sau bắt buộc khi nghiệm thu. Giữ ID để truy vết bá
 | FR-01, FR-03 | Cố định (32,3); Parser trả dấu, Zero/NaR, sf signed11 và fraction Q26 đúng mọi mã. |
 | FR-02, FR-04 | NaR ưu tiên Zero; Packer RNE/kẹp biên theo §2. |
 | FR-05, FR-06 | Chỉ approximate FULL_TERM §4.3; không đường exact hay cắt từng term. |
-| FR-07, FR-08 | Early-stop; OPS0/1; hòa popcount chọn A. |
+| FR-07, FR-08 | Early-stop; OPS1 min-popcount là chuẩn, hòa popcount chọn A. OPS0 chỉ bắt buộc trên lõi tham chiếu NF/F (có `cfg_ops`); `posit_mac_f_mo` cố định OPS1 (v1.30). |
 | FR-09 | Adder/adapter khớp oracle (32,3), kể cả carry, cancellation, phần dư và cờ. |
 | FR-10, FR-11 | NF/F theo §4.4, cùng P_hat. |
 | FR-12, FR-14 | FR-12: Toán hạng cộng `C` nhận trực tiếp từ cổng `c` (gỡ thanh ghi hồi tiếp nội bộ `accumulator_q` và `acc_mode`/`acc_clr` khỏi lõi NF/F mục tiêu; chuỗi tích lũy do bên ngoài/harness hồi tiếp `D_(k-1)` vào `c`). FR-14: Đủ 5 cờ theo §4.2/§4.4. |
 | FR-13, FR-15 | Valid/ready, giữ output khi stall, reset flush/startup an toàn. |
-| FR-16 | Nếu chồng lấn: kiểm thêm thứ tự, capacity, cô lập trạng thái giữa các giao dịch; không mặc định II=n. |
+| FR-16 | Nếu chồng lấn: kiểm thêm thứ tự, capacity, cô lập trạng thái giữa các giao dịch; không mặc định II=n. Áp dụng cho `posit_mac_f_mo` (§4.2a). |
 | FR-17 | Prepack có định nghĩa giá trị/width/Q, không product RNE; nối được NF, F và quire theo §4.5. |
 | FR-18 | Wrapper tích hợp/driver/model/TB mặc định OPS1/n12; cổng cấu hình phải được lái hợp lệ, không dựa vào X/Z. |
 | EXT-Q | Khi triển khai MAC quire: tổng không làm tròn mỗi MAC, một RNE tại READ, có bounds/reset/NaR/overflow và kiểm riêng §9. Không thay điều kiện đạt NF/F. |
@@ -95,6 +97,14 @@ Hai top riêng `posit_mac_nf`, `posit_mac_f` có cùng giao diện mục tiêu:
 - Cạnh lấy mẫu rst_n=0 không có handshake; xóa toàn bộ valid/pending trong pipeline (và xóa `S` của chuỗi tại harness). Reset bridge và startup barrier giữ in_ready=out_valid=0 tới khi mọi leaf sẵn sàng, không trả lại giao dịch trước reset. Leaf giữ hợp đồng reset theo guideline.
 - Adapter legacy nếu cần chỉ nhận cfg_mode=1 và từ chối 0; tách khỏi top approximate-only, không giữ nhánh exact trong lõi nghiệm thu.
 - cfg_ops và cfg_n là đầu vào, không tự nhận giá trị reset từ DUT. Wrapper cố định/CSR reset và driver/TB MUST đặt OPS1/n12; API/model mới có cùng default. Giữ top cfg_ops2 bit để kiểm reserved2/3, leaf OPS có thể dùng1 bit đã được wrapper kiểm. Không thả nổi cfg hoặc âm thầm thay request invalid bằng default.
+
+### 4.2a Top đa làn `posit_mac_f_mo` (lõi chính, v1.30)
+
+- Giao diện như bảng §4.2 nhưng **không có cổng `cfg_ops`**; OPS cố định = 1 (min-popcount fraction12, hòa chọn A). Tham số `LANES ∈ {1, 2, 4}`; giá trị khác bị `$fatal` khi elaboration.
+- Invalid chỉ gồm n13..15: in_ready=0, không accept, không phát kết quả thay thế.
+- Kết quả `d`/`flags` mỗi giao dịch MUST giống từng bit `posit_mac_f` chạy `cfg_ops=1` với cùng `(a, b, c, cfg_n)`, và trả ra **đúng thứ tự accept**.
+- Cho phép tối đa `LANES` giao dịch trong các làn nhân cùng lúc (tổng giao dịch đang bay ≤ `LANES + 13`). Lõi không tự chuyển tiếp kết quả: chuỗi `C_k = D_(k-1)` vẫn do bên ngoài cấp qua `c`.
+- Độ trễ của `LANES = 1` được phép lớn hơn `posit_mac_f` tối đa 3 chu kỳ (quyết định 21/11/2026).
 
 <a id="full-term-contract"></a>
 

@@ -1,0 +1,24 @@
+\begin{table}[!htbp]
+  \centering
+  \caption{Tổng hợp hiệu năng, throughput, công suất (\texttt{Vivado report\_power} tại 100\,MHz) và chỉ số hiệu quả trên \texttt{xc7a35tcpg236-1} (3 chữ số có nghĩa).}
+  \label{tab:fpga-power-throughput}
+  \footnotesize
+  \setlength{\tabcolsep}{2.8pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{31mm} r r r r r r r r@{}}
+    \toprule
+    \textbf{Kiến trúc lõi} & \textbf{LUT} & \textbf{FF} & \textbf{DSP} & \textbf{$F_{\max,\mathrm{R2R}}$} & \textbf{Chu kỳ} & \textbf{Throughput} & \textbf{$P_{\mathrm{dyn}}/P_{\mathrm{tot}}$} & \textbf{$E_{\mathrm{dyn}}/\mathrm{MAC}$} \\
+    & & & & (MHz) & (II/Lat) & (M\,MAC/s) & (mW) & (nJ) \\
+    \midrule
+    \textbf{MAC-F} (tách S1) & \textbf{1.221} & \textbf{781} & \textbf{0} & 172,4 & 14--25 (18,0) & 6,90--12,3 (9,56) & \textbf{4 / 72} & 0,721 \\
+    \textbf{MAC-NF} (tách S1) & 1.591 & 916 & 0 & 135,1 & 17--28 (21,0) & 4,83--7,95 (6,43) & 12 / 80 & 2,52 \\
+    \textbf{MAC-Quire} (mỗi MAC) & 2.873 & 2.636 & 0 & 98,2 & 37--48 (41,0) & 2,05--2,65 (2,39) & 29 / 98 & 11,9 \\
+    \midrule
+    \textbf{Xilinx FP32 FMA Full} & 766 & 1.318 & 4 & 178,6 & 1 / 20 & 178,6 (8,93*) & 25 / 94 & 0,250 \\
+    \textbf{Xilinx FP32 FMA Med} & 779 & 1.285 & 2 & 188,7 & 1 / 17 & 188,7 (11,1*) & 21 / 89 & 0,210 \\
+    \textbf{Xilinx FP32 0-DSP} & 993 & 1.520 & 0 & 192,3 & 1 / 22 & 192,3 (8,74*) & 22 / 91 & 0,220 \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \tablenote{Ghi chú: Ba lõi Posit có $II \in [14,25]$, $[17,28]$ và $[37,48]$ theo $0 \le t \le 12$ vòng nhân (trung bình trong ngoặc ứng với $5{,}03$ vòng ở \texttt{OPS1/n12}). Tần số $F_{\max,\mathrm{R2R}}$ và throughput của MAC-F/MAC-NF đã được route thực tế tại chu kỳ mục tiêu ($172{,}41$\,MHz tại $5{,}8$\,ns qua 8/8 placement strategy cho MAC-F và $135{,}14$\,MHz tại $7{,}4$\,ns cho MAC-NF), còn $F_{\max,\mathrm{R2R}}$ của các lõi \texttt{Xilinx floating\_point:7.1} ($178{,}6$/$188{,}7$/$192{,}3$\,MHz) là cận dưới từ một lượt route thực (\texttt{Default}/\texttt{Explore}) ở $5{,}6$/$5{,}3$/$5{,}2$\,ns, $\mathrm{WNS}_{\mathrm{R2R}}$ dương $+0{,}86$--$+1{,}23$\,ns. LUT/FF của FP32 lấy từ chính các lượt này (lệch $\le 2$ LUT so với lượt $10$\,ns). Công suất \texttt{report\_power} không vectơ ($\pm 0{,}5$\,mW) giữ nguyên ở điểm cơ sở $100$\,MHz. Với các lõi Xilinx pipeline $II=1$, throughput luồng độc lập đạt $F_{\max}$ và $E_{\mathrm{dyn}} = P_{\mathrm{dyn}}\cdot 10\,\text{ns} = 0{,}210\text{--}0{,}250$\,nJ (chưa tính chu kỳ chờ nếu tích lũy hồi tiếp không \textit{clock-gate}), còn throughput có dấu * ($F_{\max}/\mathrm{Lat}$) áp dụng cho chuỗi tích lũy phụ thuộc đơn lẻ $C_{i+1}=D_i$. Chỉ số diện tích--thời gian $\mathrm{LUT}\times\mathrm{ns}/\mathrm{MAC}$ tại $F_{\max}$ lần lượt là $1{,}28{\times}10^5$ (\texttt{MAC-F}), $2{,}48{\times}10^5$ (\texttt{MAC-NF}) và $1{,}20{\times}10^6$ (\texttt{MAC-Quire}), so với $4{,}13{\times}10^3\text{--}5{,}16{\times}10^3$ ở luồng độc lập $II=1$ của Xilinx ($7{,}02{\times}10^4\text{--}1{,}14{\times}10^5$ khi chờ hồi tiếp). Các số công suất trong bảng này là ước lượng \textit{vectorless} và không so sánh trực tiếp với Bảng~\ref{tab:multilane-energy-saif}: đo bằng SAIF, \texttt{MAC-F} tiêu thụ $4{,}7$\,mW, cao hơn ước lượng \textit{vectorless}; với các biến thể multi-lane, ước lượng \textit{vectorless} ($21{,}8$ / $27{,}3$ / $28{,}8$\,mW) cao hơn SAIF từ $1{,}2$ đến $2{,}4$ lần. Vì vậy chỉ so sánh năng lượng giữa các lõi trong cùng một bảng.}
+\end{table}

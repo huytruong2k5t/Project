@@ -1,0 +1,19 @@
+\begin{engineeringtable}{LUT/FF theo khối post-route OOC ở $10$\,ns: \texttt{MAC-F} (checkpoint P0 của phép đo SAIF) và \texttt{mo4} (nhóm F5 của đợt signoff 200\,MHz). Cả hai \texttt{0 DSP}, \texttt{0 BRAM}. Số lấy nguyên văn từ \texttt{report\_utilization -hierarchical}; Vivado đếm LUT theo từng cấp nên tổng các dòng lệch vài LUT so với tổng lõi (\texttt{MAC-F} có thêm 9 LUT ở cấp \texttt{posit\_mac\_f}, ngoài wrapper).}{tab:mo-hier}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}Y r r r r@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{\texttt{MAC-F}}} & \multicolumn{2}{c}{\textbf{\texttt{mo4}}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Khối} & \textbf{LUT} & \textbf{FF} & \textbf{LUT} & \textbf{FF} \\
+\midrule
+Wrapper (logic riêng: điều phối, \texttt{ops\_reg}, ngữ cảnh $C$, \texttt{merge\_reg}) & 0 & 60 & 45 & 363 \\
+Parser A / B / C & 197 / 157 / 137 & 67 / 67 / 80 & 188 / 191 / 154 & 77 / 76 / 89 \\
+Multiplier (\texttt{mul\_iter\_core}; \texttt{mo4}: lane 0 / 1 / 2 / 3) & 235 & 120 & 101 / 161 / 101 / 109 & 4 $\times$ 113 \\
+Adder (\texttt{posit\_add} / \texttt{posit\_add\_mo}) & 385 & 304 & 514 & 436 \\
+Packer (\texttt{posit\_pack} / \texttt{posit\_pack\_mo}) & 93 & 83 & 100 & 155 \\
+\midrule
+\textbf{Tổng lõi} & \textbf{1.221} & \textbf{781} & \textbf{1.660} & \textbf{1.648} \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}

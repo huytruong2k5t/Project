@@ -1,0 +1,344 @@
+\chapter{Verification cho lõi \texttt{mo4}}
+\label{ch:evaluation}
+
+Chương này trả lời câu hỏi: \texttt{mo4} có tính đúng theo mục tiêu đồ án ở mọi cấu hình,
+mọi mẫu bắt tay và ở $200$\,MHz trên netlist có trễ thật hay không. Mọi kết quả
+dưới đây chạy trên RTL đã khóa \texttt{mac\_f\_mo\_200mhz\_20261121}; trước mỗi đợt
+đo, SHA-256 của cây nguồn được so với bản khóa (16/16 tệp của \texttt{mo4} và 83/83
+tệp của reference core) và không có tệp RTL nào bị sửa trong quá trình đo.
+
+\section{Quy trình verification ba bậc}
+\label{sec:verif-strategy}
+
+Verification đi theo ba bậc, mỗi bậc dùng bậc trước làm mốc
+(Hình~\ref{fig:verif-chain}):
+\begin{enumerate}
+  \item \textbf{Golden model số nguyên lớn} (C++/Python) giải mã từ mã Posit thô, tính
+        trên lưới số nguyên đủ rộng rồi làm tròn RNE theo hợp đồng \texttt{FULL\_TERM26/Q24}.
+        Mô hình này được đối chiếu độc lập với \texttt{SoftPosit} và số liệu Norris--Kim.
+  \item \textbf{Reference core \texttt{MAC-F}} (\texttt{posit\_mac\_f}) được kiểm đầy đủ
+        với golden model ở mọi tổ hợp \texttt{cfg\_ops}/\texttt{cfg\_n}
+        (Mục~\ref{sec:verif-ref}).
+  \item \textbf{\texttt{mo4}} được kiểm \emph{differential}: cùng luồng $(a,b,c,n)$ cấp cho cả
+        \texttt{mo4} và \texttt{posit\_mac\_f} chạy \texttt{cfg\_ops}$=1$; \texttt{d} và
+        \texttt{flags} của từng transaction phải giống từng bit, theo đúng thứ tự nhận.
+\end{enumerate}
+Cách làm differential cho phép kiểm hàng triệu transaction mỗi cấu hình với mẫu bắt tay bất
+kỳ, vì scoreboard chỉ cần một hàng đợi kết quả của reference core. Điều kiện để cách
+này đủ mạnh là reference core đã đúng; bậc 2 bảo đảm điều đó. Theo mục tiêu đồ án (Mục~\ref{sec:goals}),
+\texttt{OPS1} (chọn toán hạng ít bit 1 hơn, hòa thì giữ $A$) là hành vi chuẩn của IP,
+nên so với \texttt{posit\_mac\_f} ở \texttt{cfg\_ops}$=1$ là so với đúng hành vi mục tiêu.
+
+\blockfigure{Chuỗi mốc verification. Mũi tên liền: so sánh bit-exact; mũi tên đứt: các phép kiểm trên netlist post-route.}{fig:verif-chain}{
+  \node[block] (sp) {\texttt{SoftPosit}\\Norris--Kim};
+  \node[block,right=6mm of sp] (gold) {Golden model\\số nguyên lớn};
+  \node[block,right=6mm of gold] (ref) {\texttt{MAC-F}\\\texttt{cfg\_ops}$=1$};
+  \node[block,right=6mm of ref] (mo) {\texttt{mo4} RTL\\L1/L2/L4};
+  \node[store,below=6mm of mo,text width=34mm,minimum height=8mm] (net) {Netlist sau route:\\funcsim, timesim+SDF};
+  \draw[data] (sp)--(gold);
+  \draw[data] (gold)--(ref);
+  \draw[data] (ref)--(mo);
+  \draw[control] (ref.south)|-(net.west);
+}
+
+Bảng~\ref{tab:verif-tools} liệt kê công cụ dùng ở từng bậc.
+
+\begin{engineeringtable}{Công cụ dùng trong verification và đo đạc.}{tab:verif-tools}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{40mm}Y Y@{}}
+    \toprule
+    \textbf{Công cụ} & \textbf{Dùng cho} & \textbf{Đầu ra} \\
+    \midrule
+    \texttt{Python 3 + C++17 BigInt} & Golden model, đối chiếu \texttt{SoftPosit}, sinh tập mẫu phân tầng, đo sai số. &
+      $100.867$ ca \texttt{SoftPosit}, $1{,}634$ triệu mẫu multiplier, $377.032$ bộ ghép cặp. \\
+    \texttt{ModelSim ASE 10.1d} & Mô phỏng chu kỳ reference core, dạng sóng FT-05, giao thức backpressure/reset. &
+      Trace \textit{cycle-exact}, 0 sai lệch. \\
+    \texttt{Verilator 5.032 + C++17} & Mô phỏng differential \texttt{mo4}--\texttt{MAC-F} T1--T10, coverage line/branch/toggle, bin chức năng, ứng dụng FIR/NN. &
+      $2.166.348$ transaction/cấu hình \texttt{LANES}, 0 sai lệch. \\
+    \texttt{AMD Vivado 2026.1} & Synthesis, routing OOC trên \texttt{xc7a35tcpg236-1}, quét multi-strategy, \texttt{write\_verilog}/\texttt{write\_sdf}, \texttt{xsim} funcsim + SAIF. &
+      LUT/FF/DSP, WNS/WHS, netlist và SDF sau route, SAIF. \\
+    \texttt{Questa Intel Starter 25.1} & Mô phỏng netlist \texttt{timesim} kèm SDF ở $5{,}0$\,ns. &
+      So từng transaction với REF, đếm vi phạm \texttt{\$setup}/\texttt{\$hold}. \\
+    \bottomrule
+  \end{tabularx}
+\end{engineeringtable}
+
+\section{Golden model và reference core}
+\label{sec:verif-ref}
+
+Phần này tóm tắt bằng chứng cho hai bậc đầu; chi tiết phương pháp (ba lớp mô hình,
+driver/scoreboard, dạng sóng FT-05, phân tầng kích thích) và bảng waiver của reference core
+ nằm ở Phụ lục~\ref{app:ref-verif}.
+
+\paragraph{Golden model.} Với $es=2$, golden model khớp bit với \texttt{SoftPosit} trên
+$100.867$ bộ đầu vào ($867$ corner case và $100.000$ cặp ngẫu nhiên) cho bốn phép
+\texttt{add}, \texttt{sub}, \texttt{mul}, \texttt{fma} ($403.468$ phép, 0 sai lệch).
+Với $es=3$, trên 12/12 ô của Bảng~I trong~\cite{norris2021iterativeposit}, tỷ lệ sai số
+của mô hình \texttt{FULL\_TERM} lệch số liệu công bố tối đa $0{,}9365$ điểm phần trăm.
+
+\paragraph{Reference core \texttt{MAC-F}.} Bảng~\ref{tab:ref-verif-summary} tổng hợp khối
+lượng kiểm trên \texttt{posit\_mac\_f}. Mọi lượt đều 0 sai lệch so với golden model. Coverage
+ đo trên RTL cuối bằng \texttt{Verilator 5.032} đạt $96{,}30\%$ dòng và $100\%$ nhánh
+sau 8 waiver có giải trình (thô $90{,}91\%$ / $88{,}89\%$); các nhánh bị loại là nhánh
+stall nội bộ không thể xảy ra khi wrapper chỉ cho một transaction trong lõi. Một
+testbench riêng nối thẳng \texttt{Parser}$\to$\texttt{Add}$\to$\texttt{Pack} ở nhịp
+$II=1$ ($20.000$ vectơ, $14.328$ chu kỳ stall) phủ $100\%$ các nhánh đó. Như vậy khối cộng
+và đóng gói co giãn, vốn được \texttt{mo4} dùng ở nhịp $II=1$, đã được kiểm từ trước khi
+có \texttt{mo4}.
+
+\begin{engineeringtable}{Khối lượng verification reference core \texttt{posit\_mac\_f} (0 sai lệch ở mọi dòng).}{tab:ref-verif-summary}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{46mm} r Y@{}}
+\toprule
+\textbf{Phép kiểm} & \textbf{Khối lượng} & \textbf{Nội dung} \\
+\midrule
+Multiplier trước Packer & $1.634.048$ transaction & 13 mức $n \in [0,12]$, so $M$, dấu, $sf$, số vòng, hai cờ cắt. \\
+Ghép cặp $(A,B,C)$ & $377.032$ bộ & \texttt{OPS1/n12}, ba kiểu $C$: $R(P/2)$, $R(-P/2)$, $R(-P)$. \\
+Regression hỗn hợp có backpressure/reset & $110.000$ transaction & 26 tổ hợp \texttt{cfg\_ops}/\texttt{cfg\_n}, trước và sau tách tải S1. \\
+Tương đương khối S1 sau tối ưu & $201.764$ mẫu & \texttt{posit\_add\_prepare\_comb} trước/sau tách tải. \\
+Trace giao thức \texttt{ModelSim} & $1.500$ vectơ & Giữ đầu ra khi kẹt, hủy khi reset, chuỗi hồi tiếp. \\
+Bin chức năng & $2.600.000$ transaction & $516/516$ bin (\texttt{missing=[]}). \\
+Chuỗi hồi tiếp & $48$ chuỗi & $L \in \{16,64,256,1.024\}$, $16.320$ MAC. \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+\section{Differential verification cho \texttt{mo4}}
+\label{sec:verif-mo}
+
+\paragraph{Môi trường.} Testbench differential đặt \texttt{posit\_mac\_f\_mo}
+(DUT) và \texttt{posit\_mac\_f} (REF, \texttt{cfg\_ops}$=1$) cạnh nhau; harness C++ lái
+\texttt{in\_valid}/\texttt{out\_ready} của hai lõi độc lập, vì hai lõi có độ trễ và nhịp
+\texttt{in\_ready} khác nhau. Mỗi transaction DUT nhận được ghi vào hàng đợi; khi DUT
+retire, harness so \texttt{d} và \texttt{flags} với kết quả REF của đúng transaction đó.
+Một lượt chỉ PASS khi số transaction nhận bằng số hoàn tất cộng số bị hủy do reset, số sai
+lệch bằng 0 và số transaction đúng bằng số đã đặt (script \texttt{check} từ chối lượt bị
+cắt bớt). Mọi assertion H1--H6 của Mục~\ref{sec:mo-ctrl} luôn bật.
+
+\paragraph{Kết quả.} Bảng~\ref{tab:multilane-verif} liệt kê chín bài T2--T10. Cả 30 dòng
+\texttt{RESULT} (T1--T10 $\times$ \texttt{LANES} 1/2/4) đều PASS, tổng $2.166.348$ transaction
+mỗi cấu hình, 0 sai lệch. T1 là phân tích tĩnh \texttt{verilator --lint-only --timing
+--assert -Wall}, 0 cảnh báo ở cả ba cấu hình.
+
+\begin{engineeringtable}{Differential verification \texttt{posit\_mac\_f\_mo} với \texttt{posit\_mac\_f} (\texttt{cfg\_ops}$=1$) trên \texttt{Verilator}, cho \texttt{LANES} $\in \{1,2,4\}$.}{tab:multilane-verif}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l r Y c@{}}
+\toprule
+\textbf{Bài} & \textbf{transaction / cấu hình} & \textbf{Kịch bản} & \textbf{L1 / L2 / L4} \\
+\midrule
+\texttt{T2} & 1.000.000 & Tải đầy liên tục (\texttt{in\_valid}$=1$, \texttt{out\_ready}$=1$), $n \in 0..12$ ngẫu nhiên & PASS \\
+\texttt{T3} & 600.000 & Backpressure, \texttt{out\_ready} ngẫu nhiên 30\%, 70\%, 90\% & PASS \\
+\texttt{T4} & 5.324 & Vét cạn cặp giá trị biên (\texttt{Zero}, \texttt{NaR}, $\pm\mathrm{minpos}$, $\pm\mathrm{maxpos}$, $\pm 1$) & PASS \\
+\texttt{T5} & 100.000 & Xen kẽ $n=0$ và $n=12$: transaction sau xong trước, kiểm thứ tự ra & PASS \\
+\texttt{T6} & 10.000 & \texttt{cfg\_n} $\in \{13,15\}$: phải bị chặn ở \texttt{in\_ready} & PASS \\
+\texttt{T7} & 50.000 & \texttt{d}/\texttt{flags}/\texttt{out\_valid} giữ nguyên khi \texttt{out\_ready}$=0$ & PASS \\
+\texttt{T8} & 200.000 & Reset ở 20 pha khi có transaction đang bay (10.000/pha) & PASS \\
+\texttt{T9} & 200.000 & Throughput bão hòa: $100.000$ transaction $n=12$ và $100.000$ transaction $n$ ngẫu nhiên & PASS \\
+\texttt{T10} & 1.024 & 4 chuỗi FIR $\times$ 256 bước, $C_{i+1}=D_i$ trong từng chuỗi, xen kẽ vòng tròn & PASS \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+T5 là bài kiểm trực tiếp tính bảo toàn thứ tự: transaction $n=0$ xong ở multiplier lane sau
+khoảng 4 chu kỳ trong khi transaction $n=12$ phát trước đó còn đang lặp, nên nếu con trỏ
+hợp nhất \texttt{rd\_ptr} sai, kết quả sẽ ra sai thứ tự và scoreboard bắt ngay. T8 kiểm
+rằng sau reset không có kết quả cũ nào lọt ra: sau khi \texttt{rst\_n} nhả, mọi transaction
+ chưa retire bị xóa khỏi hàng đợi của scoreboard, và DUT chỉ được ra kết quả của
+transaction mới.
+
+\paragraph{Throughput và độ trễ đo trong T9.} T9 đếm chu kỳ cho $100.000$ transaction
+trên cả DUT và REF. Tiêu chí nghiệm thu (đặt trước khi chạy) là \texttt{mo2}
+$\ge 1{,}8\times$ và \texttt{mo4} $\ge 3{,}0\times$ số transaction/chu kỳ của REF ở $n=12$,
+và \texttt{mo4} $\ge 2{,}5\times$ ở $n$ ngẫu nhiên. Kết quả đo là $3{,}90\times$,
+$7{,}48\times$ và $7{,}61\times$ (số liệu đầy đủ ở Bảng~\ref{tab:mo-t9}). Riêng
+\texttt{LANES}$=1$, ngưỡng độ trễ được nới từ $\le \mathrm{REF}+2$ thành
+$\le \mathrm{REF}+3$ chu kỳ trước đợt đo cuối, để thêm một tầng register
+phục vụ mục tiêu $5{,}0$\,ns; độ trễ lớn nhất đo được là 24 chu kỳ so với 21 của REF.
+
+\paragraph{Regression reference core.} Vì \texttt{mo4} dùng lại một số khối của cây RTL
+chung, bài T11 chạy lại regression \texttt{SHARED\_MAC\_PASS} của \texttt{MAC-NF}/\texttt{MAC-F}
+(\texttt{fused}$=0$ và $1$): cả hai PASS và 83/83 tệp nguồn của reference core trùng SHA.
+
+\section{Structural coverage và functional coverage}
+\label{sec:verif-mo-cov}
+
+\paragraph{Cách đo.} Coverage được đo bằng \texttt{Verilator} với
+\texttt{--coverage-line --coverage-toggle} (branch suy từ điểm line như ở reference core),
+chạy lại đủ T2--T10 với đúng số transaction của Bảng~\ref{tab:multilane-verif} cho
+từng \texttt{LANES}, rồi gộp. Chỉ 11 mô-đun RTL của \texttt{mo4} được tính; điểm phủ
+của REF \texttt{posit\_mac\_f} chạy chung trong testbench bị loại để không làm đẹp số.
+Ngoài T2--T10 có thêm một bài kích thích định hướng \texttt{T\_COV\_EXT}
+($17.600$ / $18.800$ / $21.200$ transaction cho L1/L2/L4, 0 sai lệch) để đóng các bin
+reset: reset khi có đúng $k$ transaction đang bay với $k=1..\texttt{LANES}$ và
+$k \ge \texttt{LANES}+2$, sau khi chờ thêm $3..8$ chu kỳ để các transaction thực sự đã vào
+multiplier lane, cùng các đoạn backpressure dài.
+
+\paragraph{Structural coverage.} Bảng~\ref{tab:mo-coverage} cho số thô và sau waiver. Ngay
+từ số thô, mọi cấu hình đã vượt ngưỡng coverage đặt trong mục tiêu đồ án (Mục~\ref{sec:goals}; line $\ge 95\%$, branch $\ge 90\%$,
+toggle $\ge 85\%$). Có đúng năm waiver (line/branch, không có waiver toggle), mỗi waiver
+gắn với một dòng nguồn và một invariant chứng minh được
+(Bảng~\ref{tab:mo-cov-waivers}).
+
+\begin{engineeringtable}{Structural coverage trên 11 mô-đun RTL của \texttt{mo4} (\texttt{Verilator}, T2--T10 đủ số transaction + \texttt{T\_COV\_EXT}).}{tab:mo-coverage}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}Y r r r r r@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Line thô} & \textbf{Branch thô} & \textbf{Toggle} & \textbf{Line / Branch sau waiver} & \textbf{Mục tiêu} \\
+\midrule
+\texttt{LANES}$=1$ & 96,73\% (148/153) & 99,04\% (103/104) & 98,13\% & 100\% / 100\% & PASS \\
+\texttt{LANES}$=2$ & 96,88\% (155/160) & 99,09\% (109/110) & 98,14\% & 100\% / 100\% & PASS \\
+\texttt{LANES}$=4$ & 96,88\% (155/160) & 99,09\% (109/110) & 98,18\% & 100\% / 100\% & PASS \\
+\textbf{Gộp 1/2/4} & \textbf{97,25\%} (248/255) & \textbf{99,42\%} (171/172) & \textbf{98,59\%} (5.857/5.941) & \textbf{100\% / 100\%} & \textbf{PASS} \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+\begin{engineeringtable}{Năm waiver coverage của \texttt{mo4} và invariant chứng minh.}{tab:mo-cov-waivers}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{44mm} l Y@{}}
+\toprule
+\textbf{Tệp:dòng} & \textbf{Loại} & \textbf{Lý do không thể đạt} \\
+\midrule
+\texttt{mac\_f\_mo\_wrapper} & line & Nhánh \texttt{else if (meta\_sync2)} ngay sau \texttt{if (!meta\_sync2)} trong khối assertion \texttt{translate\_off}; với tín hiệu 2 trạng thái, nhánh sai không tồn tại. \\
+\texttt{posit\_pack\_prepare\_mo} & branch & \texttt{offset\_ge\_30} chỉ được xét khi $-240 \le sf \le 239$; khi đó \texttt{offset} (bit $[7{:}3]$ của $sf$, lấy bù khi âm) $\le 29$ nên điều kiện luôn sai (invariant của tầng S5 trong \texttt{posit\_add\_mo}). \\
+\texttt{posit\_pack\_finish\_mo} (2 nhánh) & line & Hai nhánh \texttt{NORM\_MAX}/\texttt{NORM\_MIN} chỉ được chọn khi \texttt{offset\_ge\_30}$=1$, tức theo cùng invariant trên. \\
+\texttt{posit\_pack\_finish\_mo} & line & Nhánh \texttt{default} của \texttt{special\_sel}: P1 chỉ gán các mã $0..6$, mã 7 không bao giờ xuất hiện. \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+Waiver thứ hai đến thứ tư cho thấy một phần logic phòng thủ trong P1/P2 là thừa: phân
+loại \texttt{offset}$\ge 30$ đã được loại ngay từ dải $sf$ mà S5 cho qua. Phần logic này
+nhỏ và không nằm trên critical path nên được giữ, nhưng là chỗ có thể cắt trong lần sửa
+RTL sau.
+
+\paragraph{Functional coverage multi-lane.} Coverage dòng không đủ để biết các tình huống đặc thù
+của nhiều transaction đang bay đã thực sự xảy ra hay chưa. Một mô-đun \texttt{bind}
+(gắn bằng \texttt{bind}, không sửa RTL) đếm mười nhóm bin:
+\begin{enumerate}
+  \item số lane bận ($0..\texttt{LANES}$), tính cả lane đang tính lẫn lane đang giữ tích;
+  \item lane $l$ xong khi lane ở đầu hàng (\texttt{rd\_ptr}) chưa xong, phải chờ trong
+        \texttt{hold\_valid\_q} (hoàn tất sai thứ tự bên trong);
+  \item \texttt{hold\_valid\_q[}$l$\texttt{]} giữ $\ge 1$, $\ge 4$ và $\ge 12$ chu kỳ;
+  \item \texttt{wr\_ptr} quay vòng qua mọi lane, kể cả khi \texttt{ops\_ready}$=0$;
+  \item \texttt{merge\_reg} bị giữ vì \texttt{add\_ready}$=0$;
+  \item đệm skid của \texttt{posit\_pack\_mo} đầy cả hai khe;
+  \item reset khi có $k$ transaction đang bay ($k=1..\texttt{LANES}$ và $k \ge \texttt{LANES}+2$);
+  \item mỗi giá trị \texttt{cfg\_n} $0..12$ ở mỗi lane;
+  \item nhánh bỏ qua \texttt{Zero}/\texttt{NaR} ở mỗi lane;
+  \item \texttt{cfg\_n} $13..15$ bị từ chối.
+\end{enumerate}
+Ngưỡng là $\ge 100$ lần mỗi bin, riêng bin reset $\ge 20$. Kết quả: \texttt{LANES}$=1$
+đạt 29/29 bin (bin thường ít nhất 255 lần, bin reset 30 lần), \texttt{LANES}$=2$ đạt
+54/54 (1.179 / 30) và \texttt{LANES}$=4$ đạt \textbf{100/100} (666 / 30).
+
+\section{Mô phỏng netlist post-route}
+\label{sec:verif-netlist}
+
+Mô phỏng RTL không thấy được lỗi do tổng hợp (ví dụ suy luận sai register khi bỏ reset
+datapath) hay lỗi timing không bị STA bắt (ví dụ ràng buộc sai). Vì vậy netlist sau
+route của \texttt{mo4} được mô phỏng theo hai cách.
+
+\paragraph{Netlist chức năng (\texttt{funcsim}).} Trong đợt đo công suất SAIF
+(Mục~\ref{sec:eval-energy}), netlist \texttt{write\_verilog -mode funcsim} của
+\texttt{MAC-F}, \texttt{mo1}, \texttt{mo2} và \texttt{mo4} được chạy trên \texttt{xsim} với
+cùng hai tải W1 ($n=12$) và W2 ($n$ ngẫu nhiên $0..12$), mỗi tải $20.000$ transaction bão
+hòa. Chuỗi đầu ra của bốn lõi trùng SHA-256 với nhau trên cả hai tải.
+
+\paragraph{Netlist có trễ (\texttt{timesim} + SDF) ở $5{,}0$\,ns.} Hai checkpoint routing
+ ở $5{,}0$\,ns được chọn từ đợt quét 8 strategy: lượt có biên R2R nhỏ nhất
+(\texttt{AltSpreadLogic\_high}/\texttt{Explore}, $\mathrm{WNS}_{\mathrm{R2R}}=+0{,}001$\,ns)
+và lượt \texttt{Default}/\texttt{Explore} ($+0{,}070$\,ns). Mỗi checkpoint xuất netlist
+\texttt{-mode timesim} và SDF góc \texttt{slow/max}, chạy với clock $5{,}0$\,ns trên ba tải
+$20.000$ transaction: W1, W2 (như trên) và W3 có backpressure (\texttt{out\_ready} ngẫu nhiên
+70\%, hạt giống cố định). Bảng~\ref{tab:mo-timesim} cho kết quả: 6/6 lượt nhận và trả đủ
+$20.000$ transaction, 0 giá trị X/Z trên \texttt{d}/\texttt{flags}/\texttt{out\_valid}/\texttt{in\_ready}
+sau reset, 0 vi phạm \texttt{\$setup}/\texttt{\$hold}, và chuỗi đầu ra giống từng transaction
+ với REF (W1, W2 trùng SHA của đợt SAIF).
+
+\begin{engineeringtable}{Mô phỏng netlist \texttt{timesim} + SDF (\texttt{slow/max}) của \texttt{mo4} ở $5{,}0$\,ns (\texttt{Questa} 25.1, mỗi lượt $20.000$ transaction).}{tab:mo-timesim}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Y r l r r r c@{}}
+\toprule
+\textbf{Checkpoint} & \textbf{$\mathrm{WNS}_{\mathrm{R2R}}$} & \textbf{Tải} & \textbf{Vào / ra} & \textbf{X/Z} & \textbf{Vi phạm} & \textbf{So với REF} \\
+\midrule
+\texttt{AltSpreadLogic\_high}/\texttt{Explore} & $+0{,}001$ & W1, W2, W3 & 20.000 / 20.000 & 0 & 0 & khớp (3/3) \\
+\texttt{Default}/\texttt{Explore} & $+0{,}070$ & W1, W2, W3 & 20.000 / 20.000 & 0 & 0 & khớp (3/3) \\
+\midrule
+Kiểm âm: \texttt{Default}/\texttt{Explore} ở $4{,}0$\,ns & --- & 500 transaction & --- & --- & \textbf{4.333} & --- \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+Để chắc rằng phép kiểm này có khả năng phát hiện lỗi, cùng netlist được chạy ép xung ở
+$4{,}0$\,ns ($250$\,MHz): mô phỏng báo $4.333$ vi phạm \texttt{\$setup}/\texttt{\$hold}
+trên 500 transaction. Như vậy trễ SDF đã được nạp và bộ kiểm timing thực sự hoạt động; con
+số 0 vi phạm ở $5{,}0$\,ns không phải do kiểm tra bị tắt.
+
+\paragraph{Ba điểm cần ghi rõ về cách chạy.}
+\begin{itemize}
+  \item \textbf{Trình mô phỏng.} Mô phỏng \texttt{timesim} được chạy trên \texttt{Questa}
+        25.1 (\texttt{vopt +maxdelays}, độ phân giải 1\,ps) với netlist, SDF và thư viện
+        \texttt{unisims} gốc của Vivado 2026.1. \texttt{xsim} 2026.1 không dùng được cho
+        nghiệm thu vì cho kết quả sai ngay cả ở $20$\,ns ($50$\,MHz) với 0 vi phạm timing;
+        lỗi được cô lập về việc gán trễ \texttt{INTERCONNECT} cho các instance trùng tên
+        lá và cách xử lý sự kiện \texttt{CI}$\to$\texttt{O} của \texttt{CARRY4}. Tệp SDF do
+        \texttt{write\_sdf} xuất thiếu ba dấu đóng ngoặc ở cuối tệp; bản chạy chỉ thêm ba
+        dấu này, không đổi bộ trễ nào. \texttt{Questa} báo 45 cảnh báo
+        \texttt{vsim-SDF-16107} trên các phép gán liên tục xuyên ranh giới mô-đun; toàn bộ
+        $1.648$ FF và các cell của thiết kế đều được gán trễ.
+  \item \textbf{Pha lấy mẫu và lái cổng.} Ở OOC, cây clock từ cổng tới chân \texttt{C} của
+        FF dài khoảng $1{,}74$--$1{,}90$\,ns. Testbench lái đầu vào sau cạnh clock tại FF
+        muộn nhất và lấy mẫu đầu ra trước cạnh tại FF sớm nhất, để không tạo vi phạm hold
+        giả ở FF đầu vào. Vì vậy phép mô phỏng netlist có trễ này chứng minh đường \emph{R2R} ở $5{,}0$\,ns; đường I/O
+        được đánh giá riêng bằng STA ở Mục~\ref{sec:eval-whole}.
+  \item \textbf{Góc trễ.} Chỉ chạy góc \texttt{slow/max}; vi phạm hold ở góc nhanh được STA
+        kiểm ($\mathrm{WHS} \ge +0{,}028$\,ns ở mọi lượt $5{,}0$\,ns) chứ không mô phỏng.
+\end{itemize}
+
+\section{Ma trận yêu cầu và bằng chứng}
+\label{sec:verif-matrix}
+
+Bảng~\ref{tab:mo-verif-matrix} nối từng yêu cầu của \texttt{mo4} với phép kiểm và bằng
+chứng tương ứng.
+
+\begin{engineeringtable}{Ma trận yêu cầu $\to$ phép kiểm $\to$ bằng chứng cho \texttt{mo4}.}{tab:mo-verif-matrix}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{44mm}Y@{}}
+\toprule
+\textbf{Yêu cầu} & \textbf{Phép kiểm} & \textbf{Bằng chứng} \\
+\midrule
+Kết quả giống \texttt{MAC-F} \texttt{OPS1} & T2--T10, L1/L2/L4 & $2.166.348$ transaction/cấu hình, 0 sai lệch. \\
+Ra đúng thứ tự nhận & T5; bin 2 và 3; assertion H1, H6 & PASS; bin hoàn tất sai thứ tự bên trong $\ge 666$ lần ở L4. \\
+Giữ dữ liệu khi kẹt & T3, T7; bin 5, 6; timesim W3 & PASS; skid đầy 2 khe và \texttt{merge\_reg} bị giữ đều xảy ra. \\
+Reset hủy sạch & T8; \texttt{T\_COV\_EXT}; bin 7 & 0 kết quả cũ lọt ra; reset ở mọi $k$ đang bay. \\
+Từ chối \texttt{cfg\_n}$>12$ & T6; bin 10 & \texttt{in\_ready}$=0$, không transaction nào được nhận. \\
+Giá trị biên & T4; bin 9 & $5.324$ cặp, \texttt{Zero}/\texttt{NaR} ở mọi lane. \\
+Throughput & T9 & $7{,}48\times$ ($n=12$), $7{,}61\times$ ($n$ ngẫu nhiên) so với REF. \\
+Đúng ở 200\,MHz trên netlist & timesim SDF, 2 checkpoint $\times$ 3 tải & 6/6 khớp REF, 0 vi phạm; kiểm âm ở $4{,}0$\,ns bắt $4.333$ vi phạm. \\
+Coverage & \texttt{Verilator} line/branch/toggle + 10 nhóm bin & $100\%$ / $100\%$ / $98{,}59\%$ sau 5 waiver; $100/100$ bin ở L4. \\
+Đúng nguồn đã khóa & SHA-256 trước/sau mỗi đợt & 16/16 (\texttt{mo4}), 83/83 (tham chiếu). \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+\section{Phạm vi và giới hạn}
+\label{sec:verif-limits}
+
+\begin{itemize}
+  \item \textbf{Mốc kiểm của \texttt{mo4} là reference core.} Differential check chỉ khẳng định
+        \texttt{mo4} giống \texttt{MAC-F} ở \texttt{OPS1}; tính đúng so với hợp đồng số học dựa trên
+        verification của \texttt{MAC-F} với golden model (Mục~\ref{sec:verif-ref}). Một lỗi
+        chung ở cả hai lõi sẽ không bị differential check phát hiện; khả năng này được giảm nhờ
+        golden model được viết độc lập và đối chiếu với \texttt{SoftPosit}.
+  \item \textbf{Quy mô.} Hai chiến dịch lớn hơn đã lập kế hoạch nhưng chưa chạy: đo sai số
+        trên $52$ điểm $\times 10^7$ mẫu ($\ge 520$ triệu) và đo ghép cặp từng $n$ $0..12$
+        với $\ge 10^6$ bộ mỗi $n$. Hiện ghép cặp mới đo ở $n=12$.
+  \item \textbf{Netlist có trễ.} Mỗi lượt timesim là $20.000$ transaction (khoảng 35 phút
+        trên \texttt{Questa}), chỉ góc \texttt{slow/max} và chỉ đường R2R.
+  \item \textbf{Phần cứng thật.} Chưa chạy trên bo mạch; mọi kết quả timing là OOC trên
+        \texttt{xc7a35tcpg236-1} với I/O budget giả định $2{,}5/0{,}5$\,ns.
+\end{itemize}

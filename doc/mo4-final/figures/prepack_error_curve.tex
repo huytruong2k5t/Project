@@ -1,0 +1,21 @@
+% Y coordinates are log10(percentage).
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=.83cm,y=.92cm,font=\small,>=Stealth]
+\foreach \y/\v in {-2/{0,01},-1/{0,1},0/1,1/10,2/100} {
+  \draw[gray!26] (0,\y)--(12,\y);
+  \node[left] at (0,\y) {\v};
+}
+\foreach \x in {0,...,12} {
+  \draw (\x,-2)--(\x,-2.06) node[below]{\x};
+}
+\draw[->] (0,-2)--(12.35,-2) node[right]{$n$};
+\draw[->] (0,-2)--(0,2.27) node[above right]{Sai số tương đối (\%)};
+\draw[blue!65!black,thick] plot coordinates {(0,1.673213) (1,1.315578) (2,0.880959) (3,0.405278) (4,-0.119916) (5,-0.672736) (6,-1.223250) (7,-1.494746) (8,-1.523627) (9,-1.526727) (10,-1.526979) (11,-1.526979) (12,-1.526979)};
+\draw[orange!85!black,thick,densely dashed] plot coordinates {(0,1.698799) (1,1.397426) (2,1.095709) (3,0.793302) (4,0.489505) (5,0.182887) (6,-0.129539) (7,-0.454298) (8,-0.807071) (9,-1.234817) (10,-1.337597) (11,-1.337597) (12,-1.337597)};
+\draw[blue!65!black,thick] (8.45,1.6)--(9.2,1.6) node[right,black]{P95};
+\draw[orange!85!black,thick,densely dashed] (8.45,1.25)--(9.2,1.25) node[right,black]{Max quan sát};
+\end{tikzpicture}
+\caption{Sai số tổng trước Packer trên 100.000 cặp Posit hữu hạn khác 0 lấy mẫu đều theo mã, OPS1. Trục tung logarit. Hai dãy sai số tổng đều dương trong các thống kê được vẽ.}
+\label{fig:prepack-error-curve}
+\end{figure}

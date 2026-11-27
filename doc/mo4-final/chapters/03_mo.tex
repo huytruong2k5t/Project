@@ -1,0 +1,143 @@
+\chapter{Thiết kế MAC-F multi-lane \texttt{posit\_mac\_f\_mo}}
+\label{ch:mo-design}
+
+Chương này trình bày lõi chính của đồ án, \texttt{posit\_mac\_f\_mo}, ở cấu hình
+\texttt{LANES}$=4$ (gọi tắt \texttt{mo4}). Mọi mô tả bám theo RTL đã khóa
+\texttt{MAC\_F\_MO\_POSIT32\_ES3\_200MHZ\_20261121} (bản \texttt{1b4}, 16 tệp có
+SHA-256 trong Phụ lục~\ref{app:repro}). Reference core \texttt{MAC-F}
+(\texttt{posit\_mac\_f}, Phụ lục~\ref{ch:design}) giữ vai trò mô hình đối chiếu differential:
+với cùng $(a,b,c,n)$, \texttt{mo4} phải cho \texttt{d} và \texttt{flags}
+giống từng bit \texttt{posit\_mac\_f} chạy \texttt{cfg\_ops=1}. Hợp đồng số học
+\texttt{FULL\_TERM26/Q24}, dải động $2^{\pm240}$ và nhánh cộng $C$ giữ trọn 26 bit
+của Chương~\ref{ch:arithmetic} vì vậy không đổi; thứ thay đổi là tổ chức điều phối và
+cách chia tầng pipeline để (i) cho nhiều transaction cùng tính và (ii) đóng
+\textit{timing} miền R2R ở $5{,}0$\,ns.
+
+\section{Kiến trúc tổng thể và giao diện}
+\label{sec:mo-overview}
+
+\paragraph{Vì sao cần nhiều lane.} Ở \texttt{MAC-F}, wrapper giữ cờ \texttt{busy\_q}
+từ lúc nhận transaction tới khi kết quả rời cổng ra, nên tại mỗi thời điểm chỉ có một
+transaction trong lõi. Iterative multiplier cần $\max(1,t)+3$ chu kỳ với
+$t=\min(\mathrm{popcount}(X),n)$, trong khi adder và packer phía sau
+(co giãn, nhận được một transaction mỗi chu kỳ) gần như luôn rảnh. Trên luồng độc lập
+tải đầy ở $n=12$, \texttt{MAC-F} chỉ đạt $0{,}0554$ transaction/chu kỳ
+(khoảng $18$ chu kỳ/MAC). Nút cổ chai vì vậy là \emph{số multiplier đang làm việc},
+không phải độ rộng datapath. \texttt{posit\_mac\_f\_mo} nhân bản riêng iterative multiplier
+thành \texttt{LANES} lane và giữ nguyên một bản cho mọi khối còn lại
+(Hình~\ref{fig:mo-top}).
+
+\input{chapters/datapath/mo_top}
+
+\paragraph{Luồng một transaction.} Ba Parser giải mã $A,B,C$ song song trong hai tầng.
+\texttt{ops\_sel\_mo} chọn vai X/Y theo min-popcount và chốt vào \texttt{ops\_reg}
+cùng ngữ cảnh $C$. Khi lane mà con trỏ ghi đang chỉ tới còn rảnh, transaction được phát
+vào lane đó; lane tính tích Q24 26 bit rồi giữ kết quả. Con trỏ đọc lấy tích từ các
+lane theo đúng thứ tự đã phát, chuẩn hóa về fraction 26 bit và chốt vào
+\texttt{merge\_reg} cùng $C$ của chính transaction đó. Adder 6 tầng và packer
+2 tầng hoàn tất $D=\widehat{P}+C$ với một lần làm tròn RNE duy nhất như \texttt{MAC-F}.
+
+\paragraph{Giao diện.} Bảng~\ref{tab:mo-ports} liệt kê cổng. Theo mục tiêu đồ án (Mục~\ref{sec:goals}), OPS1
+(min-popcount, hòa chọn A) là hành vi chuẩn của IP; \texttt{posit\_mac\_f\_mo} hiện
+thực cố định hành vi này nên không có cổng \texttt{cfg\_ops}. Lựa chọn OPS1 dựa trên
+phân tích ở Mục~\ref{sec:numeric-width}: với $n=12$, tích cuối không phụ thuộc vai
+X/Y, còn với $n<12$ việc chọn toán hạng ít bit 1 hơn làm X giảm số vòng và sai số cắt.
+
+\begin{engineeringtable}{Cổng của \texttt{posit\_mac\_f\_mo \#(LANES)}.}{tab:mo-ports}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l r Y@{}}
+\toprule
+\textbf{Cổng} & \textbf{Hướng} & \textbf{Bit} & \textbf{Ý nghĩa} \\
+\midrule
+\texttt{clk}, \texttt{rst\_n} & vào & 1, 1 & Xung nhịp; reset tích cực thấp, đi qua cầu đồng bộ \texttt{reset\_bridge\_q} và hai tầng \texttt{meta\_sync1/2}. \\
+\texttt{in\_valid}, \texttt{in\_ready} & vào, ra & 1, 1 & Nhận transaction ở cạnh lên khi cả hai bằng 1. \texttt{in\_ready}$=$\texttt{rst\_n}$\land$\texttt{meta\_sync2}$\land$\texttt{ready\_a}$\land$(\texttt{cfg\_n}$\le12$). \\
+\texttt{a}, \texttt{b}, \texttt{c} & vào & 32 mỗi cổng & Hai thừa số và số hạng cộng Posit(32,3). \\
+\texttt{cfg\_n} & vào & 4 & Số vòng tối đa $0..12$; giá trị $13..15$ bị từ chối (\texttt{in\_ready}$=0$). \\
+\texttt{out\_valid}, \texttt{out\_ready} & ra, vào & 1, 1 & Trả kết quả theo đúng thứ tự nhận; \texttt{d}/\texttt{flags} giữ nguyên khi \texttt{out\_ready}$=0$. \\
+\texttt{d}, \texttt{flags} & ra & 32, 5 & Kết quả và cờ \{\texttt{nar}, \texttt{sat\_max}, \texttt{sat\_min}, \texttt{inexact}, \texttt{approx\_cut}\}. \\
+\texttt{LANES} & tham số & -- & $\{1,2,4\}$; giá trị khác dừng elaboration bằng \texttt{\$fatal}. \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+Lõi không tự chuyển tiếp kết quả: chuỗi tích lũy $C_{k+1}=D_k$ vẫn do bên ngoài cấp
+qua cổng \texttt{c}. Muốn tận dụng đủ \texttt{LANES} lane, nguồn phải xen kẽ ít nhất
+\texttt{LANES} luồng độc lập (ví dụ nhiều đầu ra của một bộ lọc FIR); với một chuỗi
+phụ thuộc đơn lẻ, mỗi bước vẫn phải chờ kết quả bước trước.
+
+\paragraph{Thay đổi so với reference core.} Bảng~\ref{tab:mo-rtl-delta} tóm tắt mọi
+khác biệt RTL giữa \texttt{MAC-F} và \texttt{mo4}. Ba Parser, adder và packer
+là phiên bản \texttt{\_mo} riêng; các khối tổ hợp \texttt{sbm\_accum\_comb},
+\texttt{posit\_add\_arith/lod/norm\_comb}, \texttt{dyn\_left\_shifter} và
+\texttt{posit\_parser\_f\_regime\_lod} được dùng lại nguyên trạng từ RTL đóng băng của
+reference core. Reference core không bị sửa: 83/83 tệp nguồn cũ giữ nguyên SHA-256 sau
+toàn bộ quá trình phát triển \texttt{mo}.
+
+\input{chapters/tables/mo_rtl_delta}
+
+\paragraph{Tài nguyên theo khối.} Bảng~\ref{tab:mo-hier} so sánh tài nguyên từng khối
+post-route ở cùng điều kiện $10$\,ns. Mỗi multiplier lane chỉ tốn $101\text{--}161$ LUT
+và $113$ FF, bằng khoảng một nửa LUT của \texttt{mul\_iter\_core} gốc ($235$ LUT),
+nhờ bỏ bộ dịch thùng ở L1 (Mục~\ref{sec:mo-lane}). Phần tăng thêm nằm ở register:
+wrapper có thêm \texttt{ops\_reg}, \texttt{merge\_reg} và ngữ cảnh $C$ mỗi lane
+($363$ so với $60$ FF), adder có thêm tầng S1b và các register giải mã trước
+($436$ so với $304$ FF), packer có khe skid ($155$ so với $83$ FF). Tổng cộng
+\texttt{mo4} dùng $1.660$ LUT ($+36\%$) và $1.648$ FF ($+111\%$) so với
+$1.221$ LUT và $781$ FF của \texttt{MAC-F}, vẫn \texttt{0 DSP} và \texttt{0 BRAM}.
+
+\input{chapters/tables/mo_resource_hier}
+
+\section{Timing budget 5,0\,ns và nguyên tắc chia tầng}
+\label{sec:mo-budget}
+
+Mục tiêu 200\,MHz cho chu kỳ $5{,}0$\,ns, trừ \texttt{clock\_uncertainty}
+$0{,}1$\,ns còn $4{,}9$\,ns cho mỗi đường register--register trên Artix-7
+\texttt{xc7a35tcpg236-1}. Ở \texttt{MAC-F}, critical path sau tối ưu S1 vẫn dài
+$5{,}73$\,ns với $8$ logic level (lượt kiểm tra $6{,}5$\,ns, đi từ
+\texttt{u\_core/acc\_q} vào \texttt{u\_add/s1\_x\_frac\_q}), tức là phải rút
+khoảng một phần ba. Thiết kế \texttt{mo} áp sáu nguyên tắc sau và dùng chúng nhất quán
+ở mọi khối:
+
+\begin{enumerate}
+  \item \textbf{Giới hạn số logic level mỗi tầng.} Khi một tầng vượt budget, tách thành
+        hai tầng thay vì nén logic: thêm \texttt{ops\_reg} giữa OPS và các lane, thêm
+        \texttt{merge\_reg} giữa MUX hợp nhất và adder, tách S1 của adder thành
+        S1a/S1b. Ba tầng này là nguồn duy nhất của $+3$ chu kỳ độ trễ so với \texttt{MAC-F}.
+  \item \textbf{Bộ dịch theo cơ số lớn.} Mọi bộ dịch được chia thành các mức MUX 4:1
+        (vừa một LUT6) hoặc theo bội 8 bit, để mỗi mức tương ứng một LUT: L2 của multiplier
+        dịch 24 bit trong 2 mức; S1b/S2 của adder dịch thô theo bội 8 rồi dịch tinh
+        0..7 bit trong 2 mức; P1 của packer dịch 33 bit trong 3 mức.
+  \item \textbf{Tính song song thay vì nối tiếp.} Các đại lượng phụ được tính từ đầu vào
+        của tầng chứ không chờ kết quả chính: \texttt{tail\_cut} của Parser tính từ
+        \texttt{p1\_payload\_seed\_q} cùng lúc với bộ dịch; sticky của adder và packer
+ dùng OR khối song song với bộ dịch; dấu của hiệu popcount trong OPS dùng một
+        bit nhớ 3 bit thay cho phép cộng đầy đủ.
+  \item \textbf{Giải mã trước ở tầng còn dư thời gian.} S5 của adder tính sẵn
+        \texttt{first\_reg}, \texttt{offset}, \texttt{sf\_lo} và cờ dải
+        \texttt{sf\_ge\_max}/\texttt{sf\_gt\_max}/\texttt{sf\_lt\_min}. P1 của packer dùng
+        các trường này để dịch, tạo sticky và phân loại kết quả. P2 chọn mã biên theo
+        phân loại đã chốt, bỏ được hai cây so sánh 31 bit.
+  \item \textbf{Reset bất đồng bộ chỉ trên điều khiển.} Chỉ các FF \texttt{valid},
+        \texttt{busy}, \texttt{emitting}, \texttt{done}, \texttt{hold} và con trỏ có reset bất
+        đồng bộ; FF datapath chỉ có \texttt{posedge clk} và mang thuộc tính
+        \texttt{extract\_reset="no"}. Cách này bỏ đường \texttt{meta\_sync2}$\to$\texttt{CLR}
+        ($5{,}28$\,ns ở bản thử đầu) và rút quạt ra của mạng reset. Mỗi khối con giữ bộ
+        đồng bộ reset hai tầng riêng để mạng \texttt{CLR} ngắn.
+  \item \textbf{Hạn chế quạt ra của điều khiển.} Các tín hiệu cho phép có tải lớn
+        (\texttt{ops\_valid\_q}, \texttt{merge\_valid\_q}, \texttt{busy\_q}, con trỏ, các
+        \texttt{valid\_q} của adder) mang thuộc tính \texttt{max\_fanout} để công cụ
+        nhân bản register; con trỏ có thêm bản one-hot đã chốt (\texttt{wr\_oh\_q},
+        \texttt{rd\_oh\_q}) để giải mã lane không tốn logic level.
+\end{enumerate}
+
+Hiệu quả của các nguyên tắc này thấy rõ ở kết quả quét 8 placement strategy tại $5{,}0$\,ns
+(Chương~\ref{ch:measurements}): cả 8 lượt đều đạt R2R, critical path của 8 lượt nằm ở 8 cặp
+điểm đầu--cuối khác nhau, dài $2\text{--}5$ logic level và $4{,}34\text{--}4{,}78$\,ns.
+Không còn một đường đơn lẻ nào chi phối; đồng thời biên nhỏ nhất chỉ $+0{,}001$\,ns,
+nên \texttt{mo4} đang ở sát giới hạn của kiến trúc này
+(Mục~\ref{sec:mo-roadmap}).
+
+\input{chapters/03_mo_front}
+\input{chapters/03_mo_lane}
+\input{chapters/03_mo_addpack}
+\input{chapters/03_mo_ctrl}

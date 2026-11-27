@@ -1,0 +1,47 @@
+\rtlfig{Kiến trúc tổng thể của lõi chính \sig{posit\_mac\_f\_mo} với \sig{LANES}$=4$ (RTL khóa \sig{1b4}). Ba Parser, \sig{ops\_sel\_mo}, bộ chuẩn hóa tích, adder 6 tầng và packer dùng chung; chỉ iterative multiplier và ngữ cảnh C được nhân bản theo lane. Con trỏ one-hot \sig{wr\_oh\_q} cấp phát transaction vào lane theo vòng, \sig{rd\_oh\_q} lấy tích ra đúng thứ tự nhận. Ô xanh đậm là register; khối viền đôi là khối pipeline nhiều tầng; nét đứt là điều khiển.}{fig:mo-top}{
+% --- inputs and parsers ---
+\node[pin] (a) at (-5.2,0) {\sig{a[31:0]}};
+\node[pin] (b) at (-1.6,0) {\sig{b[31:0]}};
+\node[pin] (c) at (2.0,0) {\sig{c[31:0]}};
+\node[pin] (n) at (5.6,0) {\sig{cfg\_n[3:0]}};
+\node[pipe,text width=27mm] (pa) at (-5.2,-1.05) {\hw{Parser A}\\P1/P2};
+\node[pipe,text width=27mm] (pb) at (-1.6,-1.05) {\hw{Parser B}\\P1/P2};
+\node[pipe,text width=27mm] (pc) at (2.0,-1.05) {\hw{Parser C}\\P1/P2};
+\node[ff,text width=27mm] (cn) at (5.6,-1.05) {\hw{cfg\_n lockstep}\\\sig{cfg\_n\_p1/p2\_q}};
+\foreach \x in {a,b,c}{\draw[wire] (\x)--(p\x);}
+\draw[wire] (n)--(cn);
+% --- OPS ---
+\node[unit,text width=62mm] (ops) at (-3.4,-2.75) {\hw{\sig{ops\_sel\_mo}: OPS1 min-popcount (hòa chọn A)}\\X:12, Y:13 có hidden; $s_A\oplus s_B$; $sf_A+sf_B$; bypass Z/NaR};
+\draw[wire] (pa.south)--(pa.south|-ops.north);
+\draw[wire] (pb.south)--(pb.south|-ops.north);
+\node[ff,text width=146mm] (opsr) at (0,-4.35) {\hw{\sig{ops\_reg}} (1 tầng co giãn): \sig{ops\_x\_q}, \sig{ops\_y\_q}, \sig{ops\_sign\_q}, \sig{ops\_sf\_q}, \sig{ops\_cut\_q}, \sig{ops\_zero/nar\_q}, \sig{ops\_cfg\_n\_q}, ngữ cảnh C \sig{ops\_c\_*\_q}};
+\draw[wire] (ops.south)--(ops.south|-opsr.north);
+\draw[wire] (pc.south)--(pc.south|-opsr.north) node[pos=.5,tag,right]{C: $s$, $Z$, $sf$, frac 26};
+\draw[wire] (cn.south)--(cn.south|-opsr.north);
+% --- lanes ---
+\foreach \i/\x in {0/-5.4,1/-1.8,2/1.8,3/5.4}{
+  \node[pipe,text width=29mm] (core\i) at (\x,-6.2) {\hw{Lane \i}\\\sig{mul\_iter\_core\_mo}\\L1/L2/L3};
+  \node[ff,text width=29mm] (ctx\i) at (\x,-7.75) {\sig{hold\_valid\_q[\i]}\\ctx C, $Z$, $N$};
+  \draw[wire] (opsr.south-|core\i)--(core\i.north);
+  \draw[meta] (core\i)--(ctx\i);
+}
+\node[tag] at (0,-5.05) {\sig{lane\_launch}[$l$] $=$ \sig{ops\_valid\_q} $\land$ \sig{wr\_oh\_q}[$l$] $\land$ \sig{core\_ready}[$l$]};
+% --- merge ---
+\node[pick,text width=146mm] (mux) at (0,-9.2) {\hw{MUX hợp nhất theo \sig{rd\_ptr\_q}}: \sig{acc}, $sf$, dấu, cờ cắt, $Z$, $N$, ctx C của lane đến lượt};
+\foreach \i in {0,1,2,3}{\draw[wire] (ctx\i.south)--(ctx\i.south|-mux.north);}
+\node[unit,text width=70mm] (norm) at (-3.4,-10.6) {\hw{Chuẩn hóa tích dùng chung}\\\sig{acc[25]}: $sf{+}1$, frac $=$ \sig{acc[24:0]}$\ll1$ / \sig{acc[23:0]}$\ll2$};
+\draw[wire] (mux.south-|norm)--(norm.north);
+\node[ff,text width=146mm] (mr) at (0,-12.05) {\hw{\sig{merge\_reg}} (1 tầng co giãn): toán hạng A $=$ tích (\sig{merge\_a\_*\_q}), toán hạng B $=$ C (\sig{merge\_b\_*\_q}), \sig{merge\_flags\_lo\_q}};
+\draw[wire] (norm.south)--(norm.south|-mr.north);
+\draw[wire] ([xshift=30mm]mux.south)--([xshift=30mm]mux.south|-mr.north) node[pos=.5,tag,left]{ctx C};
+% --- add / pack ---
+\node[pipe,text width=146mm] (add) at (0,-13.5) {\hw{\sig{posit\_add\_mo}} (6 tầng: S1a, S1b, S2, S3, S4, S5 + giải mã trước cho packer)};
+\draw[wire] (mr)--(add);
+\node[pipe,text width=146mm] (pack) at (0,-14.95) {\hw{\sig{posit\_pack\_mo}} (P1 $\to$ đệm 2 khe main/skid $\to$ P2): RNE, kẹp biên, mã bù hai};
+\draw[wire] (add)--node[tag,right]{\sig{frac\_hi[28:0]}, sticky, \sig{offset}, \sig{sf\_lo}, cờ dải}(pack);
+\node[pin] (out) at (0,-16.05) {\sig{d[31:0]}, \sig{flags[4:0]}, \sig{out\_valid}};
+\draw[wire] (pack)--(out);
+% --- control notes ---
+\node[explain,text width=36mm,inner ysep=2pt,minimum height=6mm] (ctl) at (5.45,-10.6) {\hw{Điều phối}: \sig{wr\_ptr\_q}, \sig{rd\_ptr\_q} (+ one-hot)};
+\draw[enable] (ctl.north)--(ctl.north|-mux.south);
+}

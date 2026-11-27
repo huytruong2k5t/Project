@@ -35,9 +35,9 @@ def main():
                and dict(key)['page'].startswith('v_line/') and n==0]
         assert len(point)==1,(path,point)
         exclusions.append({'point':dict(point[0]),'source_sha256':sha(ROOT/path),'reason':reason})
-    parser=(ROOT/'rtl/parser/posit_parser.sv').read_text()
+    parser=(ROOT/'rtl/mac_quire/posit_parser.sv').read_text()
     assert "assign detector_in = {terminator_bits, 1'b1};" in parser
-    exclude('rtl/common/lod_lzd_core_fixed2.sv','default:',
+    exclude('rtl/mac_f_mo/lod_lzd_core_fixed2.sv','default:',
             'Quire hierarchy uses this module only in posit_parser: detector_in LSB is a hardwired1 sentinel. Therefore input can never be all zero and this default arm is unreachable, independently of raw A/B.')
     exclude('rtl/mac_quire/quire_read.sv','default: state_q',
             'State is2 bits and all four binary values0/1/2/3 have explicit case arms. This default is only a four-state X/Z recovery arm, unreachable in two-state Verilator. ModelSim startup/reset/stall checked separately.')

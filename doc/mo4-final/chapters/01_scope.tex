@@ -1,0 +1,130 @@
+\section{Phần kế thừa từ Norris--Kim}
+\label{sec:inherit}
+
+Nghiên cứu của Norris--Kim~\cite{norris2021iterativeposit} dùng độ rộng fraction cố định
+ở ngõ vào multiplier và cho phép chọn giới hạn số vòng lặp khi chạy. Đồ án kế thừa ý tưởng
+liệt kê các số hạng dịch từ bit có trọng số cao xuống thấp với ba khối \texttt{OPS},
+\texttt{SAC}, \texttt{SBM}, cùng nguyên lý giải mã--tái mã hóa pipeline của các công trình ở
+Mục~\ref{sec:related}. Để đưa multiplier này vào một lõi MAC, đồ án cụ thể hóa đầy đủ hợp
+đồng kỹ thuật mà bài báo gốc để mở: chốt độ rộng tích nội bộ Q24 (26 bit không dấu), quy
+định chính sách chọn toán hạng \texttt{OPS} theo số bit~1 ít hơn, bổ sung cờ báo mất bit ở
+hai nguồn (cắt đầu vào và giới hạn vòng) và xác định ranh giới làm tròn RNE. Ngoài ra, thay
+vì chỉ báo tỷ lệ đạt ngưỡng sai số trên kết quả đã đóng gói khi chuyển đổi từ chuẩn dấu
+phẩy động IEEE-754 như trong~\cite{norris2021iterativeposit}, đồ án đo trực tiếp trên bộ mã
+\texttt{Posit(32,3)} cả trước và sau Packer để phân tách tường minh hai nguồn sai số.
+
+\section{Hai chế độ sử dụng lõi MAC}
+\label{sec:usage-modes}
+
+Lõi nhận mỗi lần một bộ $(A,B,C)$ qua giao diện \texttt{valid/ready} và trả
+$D=R(\widehat P+C)$ theo đúng thứ tự nhận; lõi không giữ trạng thái tích lũy giữa các
+transaction. Cùng giao diện này được dùng theo hai chế độ (Hình~\ref{fig:usage-modes}).
+
+\paragraph{Transaction độc lập.} Mỗi bộ $(A,B,C)$ không phụ thuộc kết quả trước, $C$ do
+ứng dụng cấp. Đây là chế độ nhiều lane phát huy trọn vẹn: transaction mới được phát vào
+lane kế tiếp ngay khi lane đó rảnh, nên throughput tăng gần tỷ lệ với số lane cho tới khi
+adder dùng chung bão hòa. Chế độ này cũng được dùng để so vị trí làm tròn: cấp cùng
+$(A,B,C)$ cho \texttt{MAC-F} và \texttt{MAC-NF} rồi so cặp kết quả
+$(D_{\mathrm{F}}, D_{\mathrm{NF}})$ trên cùng dữ liệu.
+
+\paragraph{Chuỗi tích lũy phụ thuộc.} Với tích vô hướng hoặc một mẫu ra của bộ lọc FIR,
+trạng thái $S_i$ là toán hạng cộng của bước sau: bộ điều khiển ngoài cấp $C=S_{i-1}$ và
+chỉ cập nhật $S_i\gets D_i$ khi transaction trước đã retire. Một chuỗi đơn lẻ vì vậy chỉ có
+một transaction đang bay, không dùng được nhiều lane, và thời gian của nó do độ trễ của lõi
+quyết định. Để tận dụng \texttt{mo4}, bộ điều khiển phải xen kẽ vòng tròn $K$ chuỗi độc lập
+($K$ mẫu ra FIR liên tiếp, $K$ nơ-ron), mỗi chuỗi giữ trạng thái $S^{(k)}$ riêng. Nếu hai
+lõi cho kết quả khác nhau tại một bước, các giá trị $C$ hồi tiếp về sau cũng phân kỳ theo,
+nên chuỗi được so trên cùng dãy $(A_i,B_i)$, cùng điều kiện bắt tay và cùng trạng thái
+khởi tạo. \texttt{MAC-Quire} là ngoại lệ: trạng thái được giữ nội bộ trong register 972 bit
+với trình tự một lệnh \texttt{CLEAR}, chuỗi lệnh \texttt{MAC} và một lệnh \texttt{READ} cuối
+chuỗi (chi phí chu kỳ của \texttt{CLEAR} và \texttt{READ} được tính gộp vào tổng chu kỳ).
+
+\blockfigure{Hai chế độ sử dụng lõi trên cùng giao diện \texttt{valid/ready}. Mũi tên đứt là đường hồi tiếp ngoài của chế độ chuỗi: bộ điều khiển giữ trạng thái $S^{(k)}$ của $K$ chuỗi và phát xen kẽ vòng tròn.}{fig:usage-modes}{
+  \node[block] (inputs) {$A_i,B_i,C_i$\\transaction độc lập};
+  \node[block,right=7mm of inputs] (dut) {\texttt{mo4}\\4 lane};
+  \node[block,right=7mm of dut] (output) {$D_i$, cờ\\khi retire};
+  \node[store,below=7mm of dut,text width=34mm] (state) {Bộ điều khiển chuỗi\\$S^{(k)}\gets D_i$, $k=1..K$};
+  \draw[data] (inputs)--(dut);
+  \draw[data] (dut)--(output);
+  \draw[control] (output.south)|-(state.east);
+  \draw[control] (state.west)-|(inputs.south) node[pos=.22,below] {\scriptsize $C_i=S^{(k)}$};
+}
+
+\section{Câu hỏi đánh giá và bằng chứng}
+
+\begin{engineeringtable}{Câu hỏi đánh giá và phép đối chiếu tương ứng.}{tab:research-questions}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{42mm}Y Y@{}}
+\toprule
+Câu hỏi & Phép đo & Phạm vi suy luận \\
+\midrule
+\texttt{mo4} có tính đúng như \texttt{MAC-F}? & Differential từng transaction với \texttt{posit\_mac\_f} (\texttt{OPS1}) ở \texttt{LANES} $\in\{1,2,4\}$, coverage multi-lane, netlist có SDF ở $5{,}0$\,ns. & Tính đúng của \texttt{mo4} quy về tính đúng của reference core (Chương~\ref{ch:evaluation}). \\
+\texttt{mo4} có đạt 200\,MHz ổn định? & Quét 8 strategy place-and-route ở $5{,}0$ / $5{,}2$ / $5{,}4$\,ns; quét riêng tần số toàn thiết kế với I/O budget. & Kết quả OOC của bản RTL đã khóa trên Artix-7. \\
+Nhiều lane đổi lấy gì? & Tài nguyên theo khối, throughput luồng độc lập (T9), dynamic energy mỗi MAC đo bằng SAIF. & Chọn số lane theo tài nguyên và throughput cần đạt. \\
+Ứng dụng có phụ thuộc dữ liệu dùng được bao nhiêu lane? & FIR 32 hệ số và tích vô hướng 128 chiều với $K\in\{1,2,4,8\}$ chuỗi xen kẽ. & Số chuỗi độc lập mà bộ điều khiển ngoài cần tạo. \\
+Sai số phát sinh từ đâu và lớn bao nhiêu? & So tích RTL với tích cắt 12 bit $P_{12}$ và tích chính xác $P$; sai số toàn MAC; FIR/NN so với \texttt{FP32}, \texttt{FP16}, \texttt{BF16}. & Tách sai số cắt đầu vào, sai số giới hạn vòng và lượng tử hóa đầu ra. \\
+Vì sao chọn hợp đồng hợp nhất làm nền? & So \texttt{MAC-F}, \texttt{MAC-NF}, \texttt{MAC-Quire} trên cùng multiplier: sai số ghép cặp, chuỗi tích lũy, tài nguyên, tần số. & Lựa chọn kiến trúc nền cho \texttt{mo4}. \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+Tính đúng thiết kế (\textit{functional correctness}) và độ chính xác số học
+(\textit{arithmetic accuracy}) được đánh giá trên hai hệ mốc độc lập. Một lõi
+MAC có thể khớp 100\% về từng bit với reference model xấp xỉ nhưng kết quả
+vẫn lệch một khoảng đo được so với giá trị thực chính xác $AB+C$. Tương tự, kết
+quả synthesis và routing xác định tần số và tài nguyên phần cứng, không thay
+thế cho functional verification. Chương~\ref{ch:evaluation} trình bày phương pháp
+và kết quả functional verification; Chương~\ref{ch:measurements} trình bày các đại
+lượng định lượng về sai số, chu kỳ, triển khai FPGA và năng lượng.
+
+\section{Phạm vi thiết kế và bố cục báo cáo}
+
+Toàn bộ báo cáo dùng \texttt{Posit(32,3)} ($es=3$) thống nhất trong lý thuyết, ví dụ tính
+tay, golden model và RTL. Cấu hình mặc định là \texttt{OPS=1}, $n=12$. Theo mục tiêu (v)
+ở Mục~\ref{sec:goals}, \texttt{OPS1} là hành vi chuẩn của IP, nên \texttt{mo4} chỉ có cổng \texttt{cfg\_n}; reference core \texttt{MAC-F} giữ cả
+\texttt{cfg\_ops} để khảo sát \texttt{OPS0} và để làm mốc differential. Timing được phân
+tích bằng STA của Vivado~\cite{amd_ug906_timing} ở chế độ OOC. Mọi số liệu của \texttt{mo4}
+lấy trên RTL đã khóa \texttt{mac\_f\_mo\_200mhz\_20261121} (SHA-256 ở Phụ lục~\ref{app:repro}).
+
+Báo cáo gồm 6 chương và các phụ lục. Chương~\ref{ch:problem} đặt bài toán và công trình
+liên quan; Chương~\ref{ch:arithmetic} trình bày cơ sở số học của \texttt{Posit(32,3)}, iterative multiplier
+và hợp đồng MAC; Chương~\ref{ch:mo-design} mô tả vi kiến trúc \texttt{mo4};
+Chương~\ref{ch:evaluation} trình bày verification; Chương~\ref{ch:measurements} đánh giá sai
+số, throughput, FPGA và năng lượng; Chương~\ref{ch:conclusion} kết luận. Phụ lục~\ref{ch:design}
+giữ thiết kế và giao diện của reference core \texttt{MAC-F} cùng hai kiến trúc đối chứng,
+verification chi tiết của chúng (Mục~\ref{app:ref-verif}) và đánh giá chi tiết
+\texttt{MAC-F}/\texttt{MAC-NF}/\texttt{MAC-Quire} (Mục~\ref{app:ref-eval}); Phụ lục~\ref{app:repro}
+ghi SHA-256 của bản RTL khóa.
+
+\section{Đóng góp của đề tài}
+\label{sec:contrib}
+
+Đóng góp chính là lõi multi-lane \texttt{mo4}: bốn multiplier lane lặp 0 DSP dùng chung một decoder,
+một adder 6 tầng và một packer 2 tầng; cấp phát vòng tròn và hợp nhất đúng thứ
+tự bằng con trỏ one-hot đã chốt; pipeline chia lại để mỗi tầng $\le 5$ mức LUT. Lõi đạt
+$F_{\max,\mathrm{R2R}} \ge 200$\,MHz trên 8/8 strategy ở $5{,}0$\,ns với 1.660 LUT, 1.648 FF,
+0 DSP, $82{,}95$\,M\,MAC/s trên luồng độc lập ($7{,}48\times$ số transaction/chu kỳ của
+\texttt{MAC-F}) và dynamic energy mỗi MAC thấp hơn khoảng $31\%$ (SAIF). Lõi được đặt cạnh
+IP \texttt{Floating-Point FP32} của AMD/Xilinx~\cite{amd_pg060_fp} trên cùng chip để định vị.
+
+Đóng góp thứ hai là chuỗi verification cho \texttt{mo4}: differential check từng bit với reference core
+trên $2.166.348$ transaction mỗi cấu hình, coverage có bin riêng cho các tình huống đa
+lane, và mô phỏng netlist post-route có SDF ở $5{,}0$\,ns kèm phép kiểm âm ở
+$4{,}0$\,ns.
+
+Đóng góp thứ ba là hợp đồng định lượng cho iterative multiplier \texttt{FULL\_TERM26/Q24} và reference core
+\texttt{MAC-F}: 12 bit fraction đầu vào, tích 26 bit lưới Q24, hai cờ mất dữ liệu tách
+biệt, đưa tích thẳng vào adder mà không đóng gói trung gian, cùng hai kiến trúc đối chứng
+\texttt{MAC-NF} và \texttt{MAC-Quire} trên cùng giao thức \texttt{valid/ready}.
+
+\begin{engineeringtable}{Phạm vi suy luận và điều kiện áp dụng của các nhóm kết quả.}{tab:claim-levels}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{34mm}Y Y@{}}
+\toprule
+Nhóm kết quả & Kết luận rút ra trực tiếp & Điều kiện khi mở rộng hệ thống \\
+\midrule
+Functional verification & \texttt{mo4} khớp từng bit \texttt{MAC-F} (\texttt{OPS1}) trên mọi bài kiểm; \texttt{MAC-F} khớp 100\% golden model số nguyên lớn (payload 32 bit và 5 cờ). & Mở rộng ma trận verification quy mô lớn khi tích hợp vào SoC hoàn chỉnh. \\
+Đánh giá sai số & Phân bố sai số cắt đầu vào, sai số vòng lặp và sai số ghép cặp NF/F trên tập lấy mẫu đều, phân tầng và triệt tiêu. & Hiệu chỉnh thống kê nếu áp dụng cho phân bố trọng số của một mạng nơ-ron cụ thể. \\
+Triển khai FPGA (OOC) & Tài nguyên, WNS/WHS, $F_{\max,\mathrm{R2R}}$ (quét 8 strategy) và $F_{\max}$ toàn thiết kế với I/O budget $2{,}5/0{,}5$\,ns. & Tái kiểm tra timing sau khi gắn chân I/O vật lý và đệm hoặc đăng ký cổng \texttt{in\_ready}. \\
+Throughput ứng dụng & Chu kỳ đo trên luồng độc lập và trên FIR/NN với $K$ chuỗi xen kẽ. & Phụ thuộc số chuỗi độc lập mà bộ điều khiển ngoài tạo được. \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}

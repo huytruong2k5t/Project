@@ -25,7 +25,7 @@ Hoàn thiện ba lõi Posit(32,3) trong cây `C:/HCMUT/HK261/Do an 2/Posit_MAC`.
 
 - **NF/F.** Gói khóa 05/11 qua audit `--frozen-only` ngày 11/11. Audit xác nhận 29 module NF và 27 module F trong gói. Cây làm việc khác SHA-256 ở 6 đường dẫn RTL so với chỉ mục nguồn khóa. Còn ma trận **52 × 10 triệu**, quota regime, xác nhận coverage trên nguồn nghiệm thu, paired accuracy và timing sau route. [Gói khóa và SHA-256](../releases/current.json) · [Chỉ mục nguồn khóa](../releases/nf_f_20261105/source.sha256.json)
 - **Quire.** Còn chạy route và kiểm lại trên nguồn nghiệm thu. So với manifest bản 04/11, bốn dependency RTL có SHA-256 khác trên cây làm việc. Kết quả 10 triệu MAC thuộc snapshot 03/11. Trạng thái `MAC_Q12_VERIFIED` vẫn mở. [Bằng chứng 10 triệu MAC](../results/quire_20261103/main_final_summary.json) · [Manifest bản 03/11](../results/quire_20261103/build_rtl_final.json)
-  - [`rtl/common/lod_lzd_core_fixed4.sv`](../rtl/common/lod_lzd_core_fixed4.sv)
-  - [`rtl/packer/posit_pack.sv`](../rtl/packer/posit_pack.sv)
-  - [`rtl/packer/posit_pack_finish.sv`](../rtl/packer/posit_pack_finish.sv)
-  - [`rtl/parser/posit_parser_f_regime_lod.sv`](../rtl/parser/posit_parser_f_regime_lod.sv)
+  - [`rtl/mac_quire/lod_lzd_core_fixed4.sv`](../rtl/mac_quire/lod_lzd_core_fixed4.sv)
+  - [`rtl/mac_quire/posit_pack.sv`](../rtl/mac_quire/posit_pack.sv)
+  - [`rtl/mac_quire/posit_pack_finish.sv`](../rtl/mac_quire/posit_pack_finish.sv)
+  - [`rtl/mac_quire/posit_parser_f_regime_lod.sv`](../rtl/mac_quire/posit_parser_f_regime_lod.sv)

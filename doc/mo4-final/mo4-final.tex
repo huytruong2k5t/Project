@@ -1,0 +1,234 @@
+\input{preamble}
+\linespread{1.16}
+\input{chapters/visuals}
+\input{chapters/datapath/style}
+\begin{document}
+\hypersetup{pageanchor=false}
+\input{chapters/cover}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\input{chapters/frontmatter}
+\chapter*{Tóm tắt đồ án}
+\addcontentsline{toc}{chapter}{Tóm tắt đồ án}
+Đồ án thiết kế, verify và hiện thực trên FPGA Artix-7 \texttt{xc7a35tcpg236-1}
+lõi IP nhân--tích lũy (MAC) multi-lane \textbf{\texttt{posit\_mac\_f\_mo}} cho định dạng
+\texttt{Posit(32,3)} ($es=3$), dùng iterative multiplier dịch--cộng xấp xỉ
+\texttt{FULL\_TERM26/Q24} không tốn khối DSP. Lõi hợp nhất đơn transaction \texttt{MAC-F}
+mà đồ án xây dựng trước (đưa tích 26 bit thẳng vào adder, nhánh $C$ giữ trọn 26 bit, dải
+động $2^{\pm 240}$) chỉ đạt $9{,}56$\,M\,MAC/s vì cả lõi chờ iterative multiplier $1$--$12$ vòng.
+Cấu hình chính \textbf{\texttt{mo4}} nhân bản multiplier thành bốn lane, cấp phát vòng tròn,
+giữ tích ở từng lane và hợp nhất đúng thứ tự vào một adder 6 tầng và một packer 2
+tầng dùng chung; pipeline được chia lại để mỗi tầng $\le 5$ mức LUT.
+
+Post-route OOC, \texttt{mo4} dùng \textbf{1.660 LUT, 1.648 FF, 0 DSP} và đạt
+\textbf{$F_{\max,\mathrm{R2R}} \ge 200$\,MHz trên 8/8 strategy} place-and-route ở
+$5{,}0$\,ns, không \texttt{phys\_opt}; biên mỏng (WNS R2R nhỏ nhất $+0{,}001$\,ns, ở
+$5{,}2$\,ns chỉ 7/8 strategy đạt). Tần số toàn thiết kế với I/O budget
+$2{,}5/0{,}5$\,ns là $\ge 142{,}9$\,MHz (8/8 ở $7{,}0$\,ns), giới hạn bởi đường ra tổ hợp
+\texttt{in\_ready}. Trên luồng độc lập, \texttt{mo4} đạt \textbf{82,95\,M\,MAC/s}
+($7{,}48\times$ số transaction/chu kỳ của \texttt{MAC-F}); trên FIR 32 hệ số và tích vô
+hướng 128 chiều với 8 chuỗi xen kẽ, \texttt{mo4} nhanh hơn \texttt{MAC-F} $7{,}82\times$ và
+$7{,}65\times$, còn trên một chuỗi phụ thuộc thì ngang \texttt{MAC-F}. Đo SAIF từ mô phỏng
+netlist post-route trên cùng tải, dynamic energy mỗi MAC là \textbf{0,591\,nJ}, thấp
+hơn khoảng $31\%$ so với \texttt{MAC-F} ($0{,}853$\,nJ).
+
+Verification đi theo ba bậc. Golden model số nguyên lớn khớp \texttt{SoftPosit} ($403.468$
+phép $es=2$, 0 sai lệch) và Norris--Kim (12/12 ô dưới $0{,}94$ điểm phần trăm). Reference core
+ \texttt{MAC-F} đạt 0 sai lệch qua $1.634.048$ phép nhân, $377.032$ bộ ghép cặp và
+$110.000$ vectơ regression backpressure/reset, coverage $96{,}30\%$ dòng / $100\%$ nhánh.
+\texttt{mo4} được differential check với \texttt{MAC-F} (\texttt{OPS1}, hành vi chuẩn theo mục tiêu đồ án):
+30/30 bài PASS, $2.166.348$ transaction mỗi cấu hình \texttt{LANES} $\in \{1,2,4\}$, 0 sai
+lệch; coverage $100\%$ dòng / $100\%$ nhánh sau 5 waiver có chứng minh, $98{,}59\%$ toggle,
+100/100 bin chức năng multi-lane; mô phỏng netlist có SDF ở $5{,}0$\,ns khớp REF trên 6/6 lượt
+với 0 vi phạm timing (ép ở $4{,}0$\,ns báo $4.333$ vi phạm). Vì giống từng bit
+\texttt{MAC-F}, \texttt{mo4} kế thừa độ chính xác: P95 sai số tích $0{,}0297\%$ ở
+\texttt{OPS1/n12}, FIR $\mathrm{SNR}=72{,}5$\,dB (hơn \texttt{FP16} $+10{,}3$\,dB và
+\texttt{BF16} $+28{,}4$\,dB) và $200/200$ vectơ dải động $10^{-45}$--$10^{43}$ hữu hạn ở
+nơi \texttt{FP32}, \texttt{FP16}, \texttt{BF16} thất bại (kịch bản dựng ngoài dải
+\texttt{FP32}). So với IP \texttt{Xilinx FP32} ($II=1$, $178{,}6$--$192{,}3$\,M\,MAC/s, route
+thực ở chu kỳ đích), \texttt{mo4} vẫn chậm hơn khoảng $2{,}2$--$2{,}3$ lần trên luồng độc lập và
+kém chính xác hơn, nhưng không dùng DSP và có dải động $2^{\pm 240}$. Hai kiến trúc đối
+chứng \texttt{MAC-NF} (đóng gói tích trung gian, $\ge 135{,}1$\,MHz) và \texttt{MAC-Quire}
+(tích lũy chính xác 972 bit, $98{,}2$\,MHz) xác nhận lựa chọn hợp nhất làm nền.
+
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This thesis presents the design, verification, and FPGA implementation of
+\textbf{\texttt{posit\_mac\_f\_mo}}, a multi-lane, DSP-free multiply--accumulate (MAC) IP
+core for the \texttt{Posit(32,3)} ($es=3$) format on an Artix-7 \texttt{xc7a35tcpg236-1},
+built on the iterative shift--add multiplier \texttt{FULL\_TERM26/Q24}. The earlier
+single-transaction fused core \texttt{MAC-F} (26-bit product forwarded to the adder, full
+26-bit addend path, $2^{\pm 240}$ dynamic range) reaches only $9.56$\,M\,MAC/s because
+the whole core waits for the $1$--$12$-iteration multiplier. The main configuration,
+\textbf{\texttt{mo4}}, replicates the multiplier into four lanes with round-robin
+dispatch, per-lane product holding, and in-order merging into one shared six-stage adder
+and two-stage packer; the pipeline is re-cut to at most five LUT levels per stage.
+
+After OOC place-and-route, \texttt{mo4} uses \textbf{1,660 LUTs, 1,648 FFs, and 0 DSPs}
+and closes \textbf{$F_{\max,\mathrm{R2R}} \ge 200$\,MHz on 8/8} place/route strategies at
+$5.0$\,ns without \texttt{phys\_opt}; the margin is thin (worst R2R WNS $+0.001$\,ns, and
+only 7/8 strategies pass at $5.2$\,ns). Whole-design $F_{\max}$ with a $2.5/0.5$\,ns I/O
+budget is $\ge 142.9$\,MHz (8/8 at $7.0$\,ns), limited by the combinational
+\texttt{in\_ready} output. On independent streams \texttt{mo4} delivers
+\textbf{82.95\,M\,MAC/s} ($7.48\times$ the transactions per cycle of \texttt{MAC-F}); on a
+32-tap FIR and 128-dimensional dot products with 8 interleaved chains it is $7.82\times$
+and $7.65\times$ faster than \texttt{MAC-F}, while a single dependent chain runs at the
+same speed. SAIF-annotated post-route simulation on identical workloads gives
+\textbf{0.591\,nJ} dynamic energy per MAC, about $31\%$ below \texttt{MAC-F} ($0.853$\,nJ).
+
+Verification has three tiers. The big-integer golden model matches \texttt{SoftPosit}
+($403{,}468$ $es=2$ operations, 0 mismatches) and Norris--Kim (12/12 cells within
+$0.94$\,pp). The reference \texttt{MAC-F} records 0 mismatches over $1{,}634{,}048$
+multiplier tests, $377{,}032$ paired MAC vectors, and $110{,}000$ stall/reset regressions,
+with $96.30\%$ line / $100\%$ branch coverage. \texttt{mo4} is checked bit-exactly against
+\texttt{MAC-F} in \texttt{OPS1} mode (the behaviour targeted by the project): 30/30 tests pass with
+$2{,}166{,}348$ transactions per \texttt{LANES} $\in \{1,2,4\}$ and 0 mismatches; coverage is
+$100\%$ line / $100\%$ branch after 5 proven waivers, $98.59\%$ toggle, with 100/100
+multi-lane functional bins hit; SDF-annotated post-route simulation at $5.0$\,ns matches
+the reference in 6/6 runs with 0 timing violations, while the same netlist at $4.0$\,ns
+reports $4{,}333$ violations. Being bit-identical to \texttt{MAC-F}, \texttt{mo4} inherits
+its accuracy: $0.0297\%$ P95 product error at \texttt{OPS1/n12}, $72.5$\,dB FIR SNR
+($+10.3$\,dB over \texttt{FP16}, $+28.4$\,dB over \texttt{BF16}), and $200/200$ finite
+results over $10^{-45}$--$10^{43}$ (synthetic out-of-FP32-range tests) where
+\texttt{FP32}, \texttt{FP16}, and \texttt{BF16} fail. Against pipelined \texttt{Xilinx
+FP32} IP ($II=1$, $178.6$--$192.3$\,M\,MAC/s, routed at the target period), \texttt{mo4} remains
+about $2.2$--$2.3\times$ slower on independent streams and less accurate, but uses no DSPs
+and offers a $2^{\pm 240}$ range. The non-fused (\texttt{MAC-NF}, $\ge 135.1$\,MHz) and
+972-bit quire (\texttt{MAC-Quire}, $98.2$\,MHz) baselines confirm the fused contract as
+the foundation.
+\reportcontents
+\reportlists
+\chapter*{Ký hiệu và từ viết tắt}
+\addcontentsline{toc}{chapter}{Ký hiệu và từ viết tắt}
+\section*{Ký hiệu}
+\begin{description}
+  \item[$n, es$] Độ rộng từ mã Posit ($n=32$) và độ dài trường mũ cực đại ($es=3$).
+  \item[$\mathrm{useed}$] Hằng số thang regime, $\mathrm{useed}=2^{2^{es}}=256$ với $es=3$.
+  \item[$k, e, sf$] Hệ số regime, giá trị mũ $0\le e<2^{es}$ và số mũ tổng hợp $sf = 2^{es}k + e = 8k + e$.
+  \item[$\widehat P, R(\cdot)$] Tích nội bộ Q24 từ iterative multiplier và toán tử chuẩn hóa--làm tròn RNE về \texttt{Posit(32,3)}.
+  \item[$G, R, S, L$] Các bit Guard, Round, Sticky và bit có trọng số thấp nhất (LSB) còn giữ khi làm tròn RNE.
+  \item[$z, \eta$] Cờ Zero và NaR của một toán hạng sau giải mã; $Z_P, N_P$ là cờ Zero/NaR của tích ($Z_P=z_A\lor z_B$, $N_P=\eta_A\lor\eta_B\lor\eta_C$).
+  \item[$f_H, f_L$] Lát fraction cao 12 bit (đi vào multiplier) và lát thấp 14 bit (chỉ dùng ở đường $C$) của fraction 26 bit.
+  \item[$\mathrm{pc}(\cdot)$] Popcount, số bit 1 của một vectơ bit.
+  \item[$\beta$] Cờ bypass của OPS, $\beta=z_A\lor z_B\lor\eta_A\lor\eta_B\lor\eta_C$; khi bật, $X=Y=0$.
+  \item[$\chi_B$] Tín hiệu chọn B làm thừa số đếm vòng $X$ của OPS1 (\texttt{choose\_b}), $\chi_B=1\iff\mathrm{pc}(B)<\mathrm{pc}(A)$.
+  \item[$X, Y$] Ở multiplier: thừa số đếm vòng (12 bit fraction) và thừa số được dịch ($1.f$, 13 bit). Ở adder: số hạng có độ lớn lớn hơn và nhỏ hơn.
+  \item[$b$] Thang cơ sở của tích, $b=sf_A+sf_B$.
+  \item[$\iota, \alpha$] Cờ cắt đuôi ngõ vào (\texttt{input\_cut}) và cờ dừng sớm của multiplier (\texttt{approx\_cut}).
+  \item[$\kappa$] Bit nhớ ra của bộ tích lũy 26 bit; $\kappa=1$ bật \texttt{state\_error}.
+  \item[$\mathrm{clz}, \mathrm{rem}$] Số bit 0 dẫn đầu của \texttt{fx\_q} (vị trí bit 1 cao nhất) và bộ đếm lùi số vòng còn lại của multiplier lane.
+  \item[$\mathrm{LOD}, \mathrm{CLZ}$] Bộ dò bit 1 dẫn đầu và bộ đếm bit 0 dẫn đầu.
+  \item[$\mathrm{fl}, \mathrm{fl}_{lo}$] Vectơ cờ 5 bit \{\texttt{nar}, \texttt{sat\_max}, \texttt{sat\_min}, \texttt{inexact}, \texttt{approx\_cut}\} và hai bit thấp \{\texttt{inexact}, \texttt{approx\_cut}\} của tích.
+  \item[$\lambda, \delta$] Ở adder: cờ $sf_A<sf_B$ và độ dịch căn chỉnh 5 bit (\texttt{shift\_amount}).
+  \item[$\nu, \zeta$] Ở adder: cả hai số hạng khác 0 (\texttt{both\_nonzero}) và cả hai bằng 0 (\texttt{both\_zero}).
+  \item[$\tau, \sigma$] Đuôi căn chỉnh (\texttt{alignment\_tail}) và sticky thô sau khi gộp bit nhớ bị mất ở S4.
+  \item[$r, o$] Bit regime đầu (\texttt{first\_reg}) và độ dịch regime 5 bit (\texttt{offset}) dùng ở packer.
+  \item[$\gg_r$] Dịch phải điền bit $r$ vào các vị trí trống bên trái.
+  \item[$\mathrm{rdy}, \mathrm{vld}$] Tín hiệu sẵn sàng và hợp lệ của một tầng pipeline co giãn (\texttt{ready}/\texttt{valid\_q}).
+\end{description}
+\section*{Từ viết tắt}
+\begin{description}
+  \item[BF16, FP16, FP32] Định dạng dấu phẩy động bfloat16, IEEE-754 binary16 và binary32.
+  \item[BRAM, DSP] Khối RAM và khối nhân--cộng chuyên dụng của FPGA (đồ án dùng 0 khối mỗi loại).
+  \item[FF, LUT] Flip-flop và bảng tra (look-up table), hai tài nguyên logic cơ bản của FPGA.
+  \item[FIR] Finite impulse response, bộ lọc số đáp ứng xung hữu hạn.
+  \item[LOD/LZD] Leading-one detector và leading-zero detector (bộ dò bit 1 / bit 0 dẫn đầu).
+  \item[LSB/MSB] Bit có trọng số thấp nhất / cao nhất.
+  \item[MAC] Multiply--accumulate, phép nhân--cộng tích lũy.
+  \item[NaR] Not a Real, mã ngoại lệ duy nhất của chuẩn Posit (\texttt{0x80000000}).
+  \item[NF/F] Non-fused và fused, hai biến thể kiến trúc phân biệt theo vị trí làm tròn tích.
+  \item[NN] Neural network; trong báo cáo là bài tích vô hướng 128 chiều của một nơ-ron.
+  \item[OOC] Out of context, chế độ synthesis và routing riêng lõi IP, chưa gắn chân I/O.
+  \item[OPS] Operand selector, khối chọn vai toán hạng $X/Y$.
+  \item[P95] Phân vị thứ 95 của phân bố sai số.
+  \item[R2R] Register-to-register, đường dữ liệu giữa hai register trong cùng miền clock, không gồm cổng vào/ra.
+  \item[RNE] Round to nearest, ties to even (làm tròn gần nhất, hòa về số chẵn).
+  \item[SAC/SBM] Shift amount calculator và shift-based multiplier.
+  \item[SAIF] Switching activity interchange format, tệp hoạt động tín hiệu dùng để ước lượng công suất.
+  \item[SDF] Standard delay format, tệp trễ dùng cho mô phỏng netlist có timing.
+  \item[SNR, RMSE] Tỷ số tín hiệu trên nhiễu và căn trung bình bình phương sai số.
+  \item[STA] Static timing analysis, phân tích timing tĩnh.
+  \item[TK] Toàn thiết kế: tập đường timing tính cả cổng vào/ra, ngoài miền R2R.
+  \item[ULP] Unit in the last place, bước lượng tử tại một giá trị.
+  \item[WNS/WHS] Worst negative setup slack và worst hold slack.
+\end{description}
+\clearpage
+\chapter*{Danh mục thuật ngữ}
+\addcontentsline{toc}{chapter}{Danh mục thuật ngữ}
+Báo cáo giữ nguyên thuật ngữ tiếng Anh thông dụng trong thiết kế và verification phần cứng.
+Bảng dưới đây giải thích các thuật ngữ đó; các từ viết tắt (OOC, R2R, WNS, SAIF\ldots)
+nằm ở mục Ký hiệu và từ viết tắt.
+
+{\small
+\renewcommand{\arraystretch}{1.12}
+\noindent\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{40mm}Y@{}}
+\toprule
+\textbf{Thuật ngữ} & \textbf{Nghĩa trong báo cáo} \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Verification}} \\
+verification / verify & Kiểm chứng: chứng minh thiết kế làm đúng đặc tả bằng mô phỏng và đối chiếu. \\
+golden model & Mô hình vàng: mô hình phần mềm số nguyên lớn, dùng làm chuẩn đúng. \\
+reference model / reference core & Mô hình / lõi tham chiếu: lõi \texttt{MAC-F} dùng làm mốc so sánh cho \texttt{mo4}. \\
+differential verification & Kiểm chứng vi sai: chạy cùng đầu vào trên hai lõi và so từng kết quả. \\
+functional verification & Kiểm chứng chức năng. \\
+testbench, harness, scoreboard & Môi trường mô phỏng; chương trình lái tín hiệu; khối so kết quả mong đợi với kết quả thật. \\
+regression & Hồi quy: bộ kiểm chạy lại toàn bộ sau mỗi thay đổi. \\
+coverage (line / branch / toggle) & Độ phủ mã nguồn theo dòng, nhánh và bit đảo trạng thái. \\
+structural / functional coverage & Độ phủ cấu trúc (theo mã nguồn) / độ phủ chức năng (theo tình huống cần xảy ra). \\
+bin & Một tình huống chức năng được đếm số lần xảy ra. \\
+waiver & Điểm độ phủ được loại trừ kèm chứng minh không thể đạt. \\
+corner case & Ca biên: giá trị hoặc tình huống ở biên miền xác định. \\
+invariant & Bất biến: tính chất luôn đúng, được kiểm bằng assertion. \\
+transaction & Giao dịch: một bộ $(a,b,c,n)$ được nhận qua \texttt{in\_valid}/\texttt{in\_ready}. \\
+retire & Hoàn tất: transaction rời cổng ra khi \texttt{out\_valid} và \texttt{out\_ready} cùng bằng 1. \\
+backpressure, stall & Kẹt đầu ra: phía nhận hạ \texttt{ready}; các tầng đóng băng register để giữ dữ liệu. \\
+corpus & Tập mẫu đầu vào phân tầng, tạo có kiểm soát để đo sai số và coverage. \\
+\bottomrule
+\end{tabularx}
+
+\noindent\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{40mm}Y@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textit{Triển khai FPGA}} \\
+synthesis & Tổng hợp RTL thành netlist cổng logic. \\
+place-and-route, routing & Đặt và định tuyến netlist lên tài nguyên FPGA. \\
+post-synthesis, post-route & Sau tổng hợp, sau định tuyến. \\
+strategy (placement / routing) & Chiến lược (directive) đặt hoặc định tuyến của Vivado. \\
+multi-strategy & Quét nhiều chiến lược để kiểm độ ổn định của kết quả timing. \\
+critical path & Đường găng: đường có slack nhỏ nhất. \\
+logic level & Số mức LUT trên một đường tổ hợp. \\
+timing budget, timing margin & Ngân sách thời gian của một tầng; biên dư timing (slack). \\
+I/O budget & Trễ giả định ở cổng vào/ra ($2{,}5/0{,}5$\,ns). \\
+dynamic power / energy & Công suất / năng lượng động. \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Kiến trúc}} \\
+pipeline & Đường ống: chuỗi tầng ngăn bằng register. \\
+datapath & Đường dữ liệu. \\
+register & Thanh ghi (flip-flop). \\
+commit & Chốt kết quả trung gian hoặc kết quả tích lũy vào register đích ở cạnh lên clock. \\
+throughput, latency & Thông lượng (MAC/s); độ trễ một transaction (chu kỳ). \\
+lane, multi-lane & Làn: một bộ nhân lặp độc lập; lõi có nhiều làn. \\
+iterative multiplier & Bộ nhân lặp dịch--cộng. \\
+token & Gói điều khiển nội bộ (cấu hình, cờ) đi qua các tầng của iterative multiplier, mỗi số hạng một token. \\
+adder, packer, decoder & Bộ cộng; bộ đóng gói (làm tròn và mã hóa Posit); bộ giải mã (Parser). \\
+\bottomrule
+\end{tabularx}
+}
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01}
+\input{chapters/02}
+\input{chapters/03_mo}
+\input{chapters/04}
+\input{chapters/05}
+\input{chapters/06}
+\appendix
+\input{chapters/pa_ref}
+\input{chapters/pa_release}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\bibliographystyle{ieeetr}
+{\raggedright\bibliography{chapters/references}}
+\end{document}

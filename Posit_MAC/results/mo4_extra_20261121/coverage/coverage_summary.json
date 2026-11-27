@@ -1,0 +1,2586 @@
+{
+  "waivers": [
+    {
+      "source": "rtl/mac_f_mo/mac_f_mo_wrapper.sv",
+      "start_line": 555,
+      "end_line": 555,
+      "type": "v_line",
+      "lanes": "all",
+      "reason": "Dòng `else if (meta_sync2)` nằm sau `if (!meta_sync2)` trong khối kiểm tra `synthesis translate_off`; với tín hiệu 2-trạng thái của Verilator nhánh sai không bao giờ tồn tại",
+      "proof": "Kiểm tra trực tiếp `mac_f_mo_wrapper.sv:540-555` (`!meta_sync2` và `meta_sync2` phân hoạch toàn bộ miền `{0,1}`)"
+    },
+    {
+      "source": "rtl/mac_f_mo/posit_pack_prepare_mo.sv",
+      "start_line": 123,
+      "end_line": 123,
+      "type": "v_branch",
+      "lanes": "all",
+      "reason": "Nhánh `else if (offset_ge_30)` chỉ kiểm tra khi `!sf_ge_max && !sf_lt_min` (tức `-240 <= sf <= 239`); trong miền này `offset <= 29` luôn đúng",
+      "proof": "Chứng minh từ `posit_add_mo.sv:261-266`: `s5_offset_d = s5_sf_d[7:3] ^ {5{s5_sf_d[10]}}`, với `0 <= sf <= 239` thì `239>>3 = 29`, với `-240 <= sf <= -1` thì `(-sf-1)>>3 <= 239>>3 = 29`, suy ra `offset_ge_30 = 0` luôn"
+    },
+    {
+      "source": "rtl/mac_f_mo/posit_pack_finish_mo.sv",
+      "start_line": 67,
+      "end_line": 67,
+      "type": "v_line",
+      "lanes": "all",
+      "reason": "Nhánh `NORM_MAX` trong `unique case (special_sel)` chỉ được chọn bởi `posit_pack_prepare_mo.sv:123-124` khi `offset_ge_30 == 1",
+      "proof": "Bất biến `-240 <= sf <= 239 => offset <= 29` ở `posit_add_mo.sv:261-266` và `posit_pack_prepare_mo.sv:99,117-125"
+    },
+    {
+      "source": "rtl/mac_f_mo/posit_pack_finish_mo.sv",
+      "start_line": 71,
+      "end_line": 71,
+      "type": "v_line",
+      "lanes": "all",
+      "reason": "Nhánh `NORM_MIN` trong `unique case (special_sel)` chỉ được chọn bởi `posit_pack_prepare_mo.sv:123-124` khi `offset_ge_30 == 1",
+      "proof": "Bất biến `-240 <= sf <= 239 => offset <= 29` ở `posit_add_mo.sv:261-266` và `posit_pack_prepare_mo.sv:99,117-125"
+    },
+    {
+      "source": "rtl/mac_f_mo/posit_pack_finish_mo.sv",
+      "start_line": 75,
+      "end_line": 75,
+      "type": "v_line",
+      "lanes": "all",
+      "reason": "Nhánh `default:` của `special_sel` (`3'd7`) không bao giờ được gán",
+      "proof": "posit_pack_prepare_mo.sv:108-125` gán đủ 7 giá trị hợp lệ `3'd0..3'd6`, mã `3'd7` không tồn tại"
+    }
+  ],
+  "structural": {
+    "L1": {
+      "raw": {
+        "v_line": {
+          "hit": 148,
+          "total": 153,
+          "percent": 96.73202614379085,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 103,
+          "total": 104,
+          "percent": 99.03846153846153,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3665,
+          "total": 3735,
+          "percent": 98.12583668005355,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "after_waiver": {
+        "v_line": {
+          "hit": 148,
+          "total": 148,
+          "percent": 100.0,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 103,
+          "total": 103,
+          "percent": 100.0,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3665,
+          "total": 3735,
+          "percent": 98.12583668005355,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "all_thresholds_met": true,
+      "waived_count": 5,
+      "unhit_count": 70,
+      "by_file": {
+        "rtl/mac_f_mo/mac_f_mo_wrapper.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 43,
+              "total": 44,
+              "percent": 97.72727272727273,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 773,
+              "total": 778,
+              "percent": 99.3573264781491,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 43,
+              "total": 43,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 773,
+              "total": 778,
+              "percent": 99.3573264781491,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/mul_iter_core_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/ops_sel_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_align_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_mac_f_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_finish_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 9,
+              "percent": 66.66666666666667,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 7,
+              "percent": 85.71428571428571,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 2,
+              "percent": 50.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_parser_mul_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        }
+      }
+    },
+    "L2": {
+      "raw": {
+        "v_line": {
+          "hit": 155,
+          "total": 160,
+          "percent": 96.875,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 109,
+          "total": 110,
+          "percent": 99.0909090909091,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3755,
+          "total": 3826,
+          "percent": 98.14427600627288,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "after_waiver": {
+        "v_line": {
+          "hit": 155,
+          "total": 155,
+          "percent": 100.0,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 109,
+          "total": 109,
+          "percent": 100.0,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3755,
+          "total": 3826,
+          "percent": 98.14427600627288,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "all_thresholds_met": true,
+      "waived_count": 5,
+      "unhit_count": 71,
+      "by_file": {
+        "rtl/mac_f_mo/mac_f_mo_wrapper.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 50,
+              "total": 51,
+              "percent": 98.03921568627452,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 34,
+              "total": 34,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 863,
+              "total": 869,
+              "percent": 99.30955120828538,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 50,
+              "total": 50,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 34,
+              "total": 34,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 863,
+              "total": 869,
+              "percent": 99.30955120828538,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/mul_iter_core_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/ops_sel_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_align_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_mac_f_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_finish_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 9,
+              "percent": 66.66666666666667,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 7,
+              "percent": 85.71428571428571,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 2,
+              "percent": 50.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_parser_mul_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        }
+      }
+    },
+    "L4": {
+      "raw": {
+        "v_line": {
+          "hit": 155,
+          "total": 160,
+          "percent": 96.875,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 109,
+          "total": 110,
+          "percent": 99.0909090909091,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3935,
+          "total": 4008,
+          "percent": 98.17864271457086,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "after_waiver": {
+        "v_line": {
+          "hit": 155,
+          "total": 155,
+          "percent": 100.0,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 109,
+          "total": 109,
+          "percent": 100.0,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 3935,
+          "total": 4008,
+          "percent": 98.17864271457086,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "all_thresholds_met": true,
+      "waived_count": 5,
+      "unhit_count": 73,
+      "by_file": {
+        "rtl/mac_f_mo/mac_f_mo_wrapper.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 50,
+              "total": 51,
+              "percent": 98.03921568627452,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 34,
+              "total": 34,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 1043,
+              "total": 1051,
+              "percent": 99.23882017126546,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 50,
+              "total": 50,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 34,
+              "total": 34,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 1043,
+              "total": 1051,
+              "percent": 99.23882017126546,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/mul_iter_core_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/ops_sel_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_align_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_mac_f_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_finish_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 9,
+              "percent": 66.66666666666667,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 7,
+              "percent": 85.71428571428571,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 2,
+              "percent": 50.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_parser_mul_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        }
+      }
+    },
+    "merged": {
+      "raw": {
+        "v_line": {
+          "hit": 248,
+          "total": 255,
+          "percent": 97.25490196078431,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 171,
+          "total": 172,
+          "percent": 99.4186046511628,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 5857,
+          "total": 5941,
+          "percent": 98.58609661673118,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "after_waiver": {
+        "v_line": {
+          "hit": 248,
+          "total": 248,
+          "percent": 100.0,
+          "threshold_percent": 95.0,
+          "met": true
+        },
+        "v_branch": {
+          "hit": 171,
+          "total": 171,
+          "percent": 100.0,
+          "threshold_percent": 90.0,
+          "met": true
+        },
+        "v_toggle": {
+          "hit": 5857,
+          "total": 5941,
+          "percent": 98.58609661673118,
+          "threshold_percent": 85.0,
+          "met": true
+        }
+      },
+      "all_thresholds_met": true,
+      "waived_count": 7,
+      "unhit_count": 84,
+      "by_file": {
+        "rtl/mac_f_mo/mac_f_mo_wrapper.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 143,
+              "total": 146,
+              "percent": 97.94520547945206,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 96,
+              "total": 96,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 2679,
+              "total": 2698,
+              "percent": 99.29577464788733,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 143,
+              "total": 143,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 96,
+              "total": 96,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 2679,
+              "total": 2698,
+              "percent": 99.29577464788733,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/mul_iter_core_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 24,
+              "total": 24,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 16,
+              "total": 16,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 305,
+              "total": 321,
+              "percent": 95.01557632398755,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/ops_sel_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 112,
+              "total": 112,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_align_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 138,
+              "total": 139,
+              "percent": 99.28057553956835,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 31,
+              "total": 31,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 28,
+              "total": 28,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 866,
+              "total": 899,
+              "percent": 96.32925472747498,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_add_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 134,
+              "total": 141,
+              "percent": 95.0354609929078,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_mac_f_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 429,
+              "total": 429,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 429,
+              "total": 429,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_finish_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 9,
+              "percent": 66.66666666666667,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 0,
+              "total": 0,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 210,
+              "total": 210,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 22,
+              "total": 22,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 18,
+              "total": 18,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 300,
+              "total": 306,
+              "percent": 98.03921568627452,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_pack_prepare_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 6,
+              "total": 7,
+              "percent": 85.71428571428571,
+              "threshold_percent": 95.0,
+              "met": false
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 2,
+              "percent": 50.0,
+              "threshold_percent": 90.0,
+              "met": false
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 6,
+              "total": 6,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 1,
+              "total": 1,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 287,
+              "total": 289,
+              "percent": 99.30795847750865,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        },
+        "rtl/mac_f_mo/posit_parser_mul_mo.sv": {
+          "raw": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          },
+          "after_waiver": {
+            "v_line": {
+              "hit": 15,
+              "total": 15,
+              "percent": 100.0,
+              "threshold_percent": 95.0,
+              "met": true
+            },
+            "v_branch": {
+              "hit": 12,
+              "total": 12,
+              "percent": 100.0,
+              "threshold_percent": 90.0,
+              "met": true
+            },
+            "v_toggle": {
+              "hit": 397,
+              "total": 397,
+              "percent": 100.0,
+              "threshold_percent": 85.0,
+              "met": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "functional": {
+    "all_passed": true,
+    "per_lanes": {
+      "L1": {
+        "total_bins": 29,
+        "passed_bins": 29,
+        "failed_bins": [],
+        "counts": {
+          "mul_occ/0": 21862780,
+          "mul_occ/1": 15061782,
+          "hold_dur/lane_0_ge1": 316,
+          "hold_dur/lane_0_ge4": 306,
+          "hold_dur/lane_0_ge12": 255,
+          "wr_ptr/dispatch_lane_0": 2185142,
+          "wr_ptr/ops_stall_lane_0": 15053074,
+          "bypass_zero/lane_0": 2809,
+          "bypass_nar/lane_0": 4143,
+          "cfg_n/lane_0_n_0": 191126,
+          "cfg_n/lane_0_n_1": 153496,
+          "cfg_n/lane_0_n_2": 151321,
+          "cfg_n/lane_0_n_3": 152325,
+          "cfg_n/lane_0_n_4": 152509,
+          "cfg_n/lane_0_n_5": 151961,
+          "cfg_n/lane_0_n_6": 153744,
+          "cfg_n/lane_0_n_7": 152948,
+          "cfg_n/lane_0_n_8": 151244,
+          "cfg_n/lane_0_n_9": 152632,
+          "cfg_n/lane_0_n_10": 152086,
+          "cfg_n/lane_0_n_11": 152359,
+          "cfg_n/lane_0_n_12": 317391,
+          "merge_stall/add_not_ready": 5763,
+          "pack_skid/both_full": 103737,
+          "reset_inflight/k_1": 30,
+          "reset_inflight/ge_lanes_plus2_in_add_pack": 38,
+          "cfg_n_reject/n_13": 6277,
+          "cfg_n_reject/n_14": 5883,
+          "cfg_n_reject/n_15": 6196
+        }
+      },
+      "L2": {
+        "total_bins": 54,
+        "passed_bins": 54,
+        "failed_bins": [],
+        "counts": {
+          "mul_occ/0": 27795277,
+          "mul_occ/1": 2193423,
+          "mul_occ/2": 6934245,
+          "ooo_hold_wait/lane_0": 121926,
+          "ooo_hold_wait/lane_1": 133015,
+          "wr_ptr/wrap": 1092715,
+          "hold_dur/lane_0_ge1": 192606,
+          "hold_dur/lane_0_ge4": 38695,
+          "hold_dur/lane_0_ge12": 1190,
+          "wr_ptr/dispatch_lane_0": 1092763,
+          "wr_ptr/ops_stall_lane_0": 3470837,
+          "bypass_zero/lane_0": 1477,
+          "bypass_nar/lane_0": 2035,
+          "cfg_n/lane_0_n_0": 89723,
+          "cfg_n/lane_0_n_1": 76018,
+          "cfg_n/lane_0_n_2": 75652,
+          "cfg_n/lane_0_n_3": 76457,
+          "cfg_n/lane_0_n_4": 76170,
+          "cfg_n/lane_0_n_5": 75934,
+          "cfg_n/lane_0_n_6": 77464,
+          "cfg_n/lane_0_n_7": 76706,
+          "cfg_n/lane_0_n_8": 75505,
+          "cfg_n/lane_0_n_9": 76187,
+          "cfg_n/lane_0_n_10": 76139,
+          "cfg_n/lane_0_n_11": 76238,
+          "cfg_n/lane_0_n_12": 164570,
+          "hold_dur/lane_1_ge1": 201468,
+          "hold_dur/lane_1_ge4": 48720,
+          "hold_dur/lane_1_ge12": 1179,
+          "wr_ptr/dispatch_lane_1": 1092715,
+          "wr_ptr/ops_stall_lane_1": 3434775,
+          "bypass_zero/lane_1": 1332,
+          "bypass_nar/lane_1": 2108,
+          "cfg_n/lane_1_n_0": 101439,
+          "cfg_n/lane_1_n_1": 77506,
+          "cfg_n/lane_1_n_2": 75678,
+          "cfg_n/lane_1_n_3": 75873,
+          "cfg_n/lane_1_n_4": 76340,
+          "cfg_n/lane_1_n_5": 76041,
+          "cfg_n/lane_1_n_6": 76289,
+          "cfg_n/lane_1_n_7": 76238,
+          "cfg_n/lane_1_n_8": 75742,
+          "cfg_n/lane_1_n_9": 76446,
+          "cfg_n/lane_1_n_10": 76018,
+          "cfg_n/lane_1_n_11": 76161,
+          "cfg_n/lane_1_n_12": 152944,
+          "merge_stall/add_not_ready": 51854,
+          "pack_skid/both_full": 356854,
+          "reset_inflight/k_1": 30,
+          "reset_inflight/k_2": 31,
+          "reset_inflight/ge_lanes_plus2_in_add_pack": 38,
+          "cfg_n_reject/n_13": 6277,
+          "cfg_n_reject/n_14": 5883,
+          "cfg_n_reject/n_15": 6196
+        }
+      },
+      "L4": {
+        "total_bins": 100,
+        "passed_bins": 100,
+        "failed_bins": [],
+        "counts": {
+          "mul_occ/0": 31722255,
+          "mul_occ/1": 33330,
+          "mul_occ/2": 102275,
+          "mul_occ/3": 2249433,
+          "mul_occ/4": 2860776,
+          "ooo_hold_wait/lane_0": 99617,
+          "ooo_hold_wait/lane_1": 98958,
+          "ooo_hold_wait/lane_2": 91020,
+          "ooo_hold_wait/lane_3": 99710,
+          "wr_ptr/wrap": 547001,
+          "hold_dur/lane_0_ge1": 239159,
+          "hold_dur/lane_0_ge4": 80957,
+          "hold_dur/lane_0_ge12": 9155,
+          "wr_ptr/dispatch_lane_0": 547123,
+          "wr_ptr/ops_stall_lane_0": 685915,
+          "bypass_zero/lane_0": 739,
+          "bypass_nar/lane_0": 1053,
+          "cfg_n/lane_0_n_0": 51991,
+          "cfg_n/lane_0_n_1": 37865,
+          "cfg_n/lane_0_n_2": 37907,
+          "cfg_n/lane_0_n_3": 38312,
+          "cfg_n/lane_0_n_4": 38221,
+          "cfg_n/lane_0_n_5": 38062,
+          "cfg_n/lane_0_n_6": 38190,
+          "cfg_n/lane_0_n_7": 38381,
+          "cfg_n/lane_0_n_8": 37749,
+          "cfg_n/lane_0_n_9": 38147,
+          "cfg_n/lane_0_n_10": 38082,
+          "cfg_n/lane_0_n_11": 38039,
+          "cfg_n/lane_0_n_12": 76177,
+          "hold_dur/lane_1_ge1": 240428,
+          "hold_dur/lane_1_ge4": 80450,
+          "hold_dur/lane_1_ge12": 9010,
+          "wr_ptr/dispatch_lane_1": 547063,
+          "wr_ptr/ops_stall_lane_1": 674822,
+          "bypass_zero/lane_1": 666,
+          "bypass_nar/lane_1": 1054,
+          "cfg_n/lane_1_n_0": 50666,
+          "cfg_n/lane_1_n_1": 39280,
+          "cfg_n/lane_1_n_2": 38038,
+          "cfg_n/lane_1_n_3": 38233,
+          "cfg_n/lane_1_n_4": 38011,
+          "cfg_n/lane_1_n_5": 38147,
+          "cfg_n/lane_1_n_6": 38034,
+          "cfg_n/lane_1_n_7": 38087,
+          "cfg_n/lane_1_n_8": 37918,
+          "cfg_n/lane_1_n_9": 38483,
+          "cfg_n/lane_1_n_10": 37940,
+          "cfg_n/lane_1_n_11": 38292,
+          "cfg_n/lane_1_n_12": 75934,
+          "hold_dur/lane_2_ge1": 229888,
+          "hold_dur/lane_2_ge4": 71320,
+          "hold_dur/lane_2_ge12": 9130,
+          "wr_ptr/dispatch_lane_2": 547032,
+          "wr_ptr/ops_stall_lane_2": 708597,
+          "bypass_zero/lane_2": 738,
+          "bypass_nar/lane_2": 982,
+          "cfg_n/lane_2_n_0": 37882,
+          "cfg_n/lane_2_n_1": 38233,
+          "cfg_n/lane_2_n_2": 37863,
+          "cfg_n/lane_2_n_3": 38252,
+          "cfg_n/lane_2_n_4": 38021,
+          "cfg_n/lane_2_n_5": 37987,
+          "cfg_n/lane_2_n_6": 39377,
+          "cfg_n/lane_2_n_7": 38407,
+          "cfg_n/lane_2_n_8": 37852,
+          "cfg_n/lane_2_n_9": 38148,
+          "cfg_n/lane_2_n_10": 38131,
+          "cfg_n/lane_2_n_11": 38269,
+          "cfg_n/lane_2_n_12": 88610,
+          "hold_dur/lane_3_ge1": 240647,
+          "hold_dur/lane_3_ge4": 80637,
+          "hold_dur/lane_3_ge12": 9122,
+          "wr_ptr/dispatch_lane_3": 547001,
+          "wr_ptr/ops_stall_lane_3": 673785,
+          "bypass_zero/lane_3": 666,
+          "bypass_nar/lane_3": 1054,
+          "cfg_n/lane_3_n_0": 50827,
+          "cfg_n/lane_3_n_1": 38314,
+          "cfg_n/lane_3_n_2": 37735,
+          "cfg_n/lane_3_n_3": 37751,
+          "cfg_n/lane_3_n_4": 38429,
+          "cfg_n/lane_3_n_5": 38006,
+          "cfg_n/lane_3_n_6": 38357,
+          "cfg_n/lane_3_n_7": 38249,
+          "cfg_n/lane_3_n_8": 37905,
+          "cfg_n/lane_3_n_9": 38072,
+          "cfg_n/lane_3_n_10": 38163,
+          "cfg_n/lane_3_n_11": 37980,
+          "cfg_n/lane_3_n_12": 77213,
+          "merge_stall/add_not_ready": 506206,
+          "pack_skid/both_full": 662693,
+          "reset_inflight/k_1": 30,
+          "reset_inflight/k_2": 31,
+          "reset_inflight/k_3": 34,
+          "reset_inflight/k_4": 30,
+          "reset_inflight/ge_lanes_plus2_in_add_pack": 38,
+          "cfg_n_reject/n_13": 6277,
+          "cfg_n_reject/n_14": 5883,
+          "cfg_n_reject/n_15": 6196
+        }
+      }
+    }
+  },
+  "m2_s_pass": true,
+  "m2_f_pass": true
+}

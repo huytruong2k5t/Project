@@ -1,0 +1,85 @@
+\chapter{Bài toán và công trình liên quan}
+\label{ch:problem}
+
+\section{Bối cảnh và bài toán thiết kế}
+Phép nhân--tích lũy ($\sum_i A_i B_i$) là phép toán hạt nhân trong nhiều hệ thống
+xử lý tín hiệu số (DSP), bộ lọc số, tính toán ma trận và các lớp suy luận
+mạng nơ-ron. Vì phép toán được lặp lại với mật độ lớn, việc lựa chọn định dạng
+biểu diễn số và cách tổ chức pipeline phần cứng ảnh hưởng trực tiếp đến tài nguyên
+logic, tần số hoạt động, thời gian xử lý và sai số tích lũy của toàn chuỗi tính toán.
+
+Trong thực tế công nghiệp, chuẩn dấu phẩy động IEEE-754 \cite{ieee754_2019} cung
+cấp cơ sở tính toán phổ biến với quy tắc ngoại lệ chặt chẽ, nhưng số bit dành cho
+trường mũ (\textit{exponent}) và phần định trị (\textit{fraction}) được ấn định cố
+định cho từng định dạng (ví dụ 8 bit mũ và 23 bit fraction ở \texttt{binary32}).
+Ngược lại, hệ thống số Posit do Gustafson và Yonemoto đề xuất \cite{gustafson2017posit}
+và được chuẩn hóa năm 2022 tại \cite{positstandard2022} (với tham số chuẩn $es=2$)
+sử dụng trường \textit{regime} có độ dài biến thiên trên cùng kích thước từ mã
+32 bit. Cơ chế này cho phép phân bổ thêm bit fraction quanh miền $\pm 1$, đồng
+thời cho phép mở rộng sang cấu hình tùy biến \texttt{Posit(32,3)} ($es=3$) theo
+\cite{norris2021iterativeposit} để tăng mạnh dải động khi cần thiết. Tuy nhiên,
+việc hiện thực trực tiếp multiplier Posit đầy đủ đòi hỏi multiplier cứng $27\times 27$ bit
+kèm logic giải mã và tái mã hóa \textit{regime} phức tạp, gây tốn LUT và làm tăng
+độ trễ tổ hợp trên FPGA.
+
+Từ bài toán đánh đổi giữa chi phí phần cứng và độ chính xác số học, đề tài chọn
+hướng iterative multiplier dịch--cộng xấp xỉ có giới hạn số vòng, không dùng khối DSP. Multiplier
+lặp rẻ nhưng chậm: một phép nhân mất $1$--$12$ vòng tùy dữ liệu. Ở lõi hợp nhất đơn transaction
+ \texttt{MAC-F} mà đồ án xây dựng trước, cả lõi chờ multiplier, nên dù adder và packer
+ phía sau nhận được một transaction mỗi chu kỳ, throughput chỉ đạt
+$9{,}56$\,M\,MAC/s ở $172{,}4$\,MHz. Bài toán thiết kế chính của đồ án vì vậy là: \emph{giữ
+iterative multiplier 0 DSP và hợp đồng số học của \texttt{MAC-F}, nhưng cho nhiều transaction cùng
+tính để nâng throughput và tần số}. Lời giải là lõi multi-lane \texttt{posit\_mac\_f\_mo}.
+
+\section{Mục tiêu và phạm vi}
+\label{sec:goals}
+Đồ án hiện thực và verify lõi IP \texttt{Posit(32,3)} trên FPGA Artix-7
+(\path{xc7a35tcpg236-1}), dùng fraction nhân 12 bit, lưới tích nội bộ
+\texttt{FULL\_TERM26/Q24} và làm tròn chẵn gần nhất (RNE) một lần ở khối đóng gói.
+Thiết kế chính là \textbf{\texttt{posit\_mac\_f\_mo}} ở cấu hình bốn lane
+(\textbf{\texttt{mo4}}), với các mục tiêu: (i) kết quả giống từng bit reference core
+\texttt{MAC-F} ở \texttt{OPS1}; (ii) $F_{\max,\mathrm{R2R}} \ge 200$\,MHz trên mọi strategy
+place-and-route được quét; (iii) 0 DSP; (iv) throughput luồng độc lập gấp ít nhất 3 lần
+\texttt{MAC-F} tính theo chu kỳ; (v) hành vi chọn toán hạng chuẩn là \texttt{OPS1} (toán hạng
+ít bit 1 hơn làm thừa số đếm vòng, hòa thì giữ $A$); (vi) coverage của RTL đạt ít nhất
+$95\%$ line, $90\%$ branch và $85\%$ toggle. Lõi đơn transaction \textbf{\texttt{MAC-F}} (hợp nhất tích nội
+bộ vào adder, Phụ lục~\ref{ch:design}) là reference model differential và mốc so sánh;
+\textbf{\texttt{MAC-NF}} (đóng gói tích trung gian về Posit trước khi cộng) và
+\textbf{\texttt{MAC-Quire}} (tích lũy chính xác 972 bit) là đối chứng kiến trúc. Đánh giá
+tách hai chế độ sử dụng: transaction độc lập $(A,B,C)$ và chuỗi tích lũy mà $C$ được hồi
+tiếp từ kết quả $D$ của bước trước (Mục~\ref{sec:usage-modes}).
+
+\section{Công trình liên quan}
+\label{sec:related}
+Hệ thống số Posit với quy tắc làm tròn RNE và bộ tích lũy chính xác \textit{Quire}
+được Gustafson và Yonemoto đề xuất nhằm nâng cao độ chính xác cục bộ quanh $1$ và
+triệt tiêu sai số làm tròn lặp giữa các phép MAC liên tiếp
+\cite{gustafson2017posit,positstandard2022}. Tuy vậy, các phân tích so sánh giữa
+Posit và chuẩn dấu phẩy động IEEE-754 trên phần cứng
+\cite{dinechin2019posits,ciocirlan2021accuracy} cho thấy ưu thế lý thuyết của
+Posit phải đánh đổi bằng chi phí giải mã và mã hóa \textit{regime} có độ dài biến
+thiên. Trên nền tảng FPGA, các công trình tiêu biểu như bộ sinh lõi của Jaiswal
+và So (\texttt{PACoGen}) \cite{jaiswal2018posit,jaiswal2019pacogen}, kiến trúc
+tham số hóa của Chaurasiya và cộng sự \cite{chaurasiya2018parameterized}, thiết kế
+của Podobas và Matsuoka \cite{podobas2018posit}, công cụ sinh lõi \texttt{FloPoCo}
+của Murillo và cộng sự \cite{murillo2020flopoco,murillo2022energy}, multiplier tối ưu
+công suất của Zhang và Ko \cite{zhang2020positmul} cùng khảo sát cho học sâu của
+Lu và cộng sự \cite{lu2020evaluation} đều chỉ ra rằng khối dò bit dẫn đầu (LZD/LOD)
+kết hợp hai bộ dịch đa tầng (\textit{barrel shifter}) và multiplier định trị $27\times 27$
+bit là nguyên nhân chính làm tăng số LUT và độ trễ tổ hợp.
+
+Để giảm mạnh chi phí multiplier phần cứng, nhiều công trình theo hướng tính toán xấp xỉ
+và hỗn hợp độ chính xác cho mạng nơ-ron hoặc DSP đã được đề xuất, tiêu biểu là
+\textit{Deep Positron} \cite{carmichael2019deep}, \textit{PositNN}
+\cite{langroudi2019positnn}, multiplier xấp xỉ logarit \texttt{PLAM}
+\cite{murillo2021plam} (dựa trên xấp xỉ Mitchell~\cite{mitchell1962log}, Mục~\ref{sec:iter-principle}), multiplier xấp xỉ tiêu thụ thấp của Wan và Ko
+\cite{wan2023lowcost} và các lõi xử lý tích hợp Quire như \texttt{PERCIVAL}
+\cite{mallasen2022percival,mallasen2024bigposit}. Riêng với giải pháp nhân lặp
+không dùng DSP, Norris và Kim \cite{norris2021iterativeposit} đề xuất multiplier
+\texttt{Posit(32,3)} dịch--cộng cấu hình giới hạn vòng lặp, giữ 12 bit cao của
+fraction với ba khối \texttt{OPS}, \texttt{SAC} và \texttt{SBM}. Các công trình trên
+dừng ở một đơn vị nhân hoặc cộng riêng lẻ, hoặc ở một nhân xử lý có Quire; chưa có lõi MAC
+hoàn chỉnh nào dùng multiplier lặp 0 DSP mà vẫn đạt throughput cao. Mục~\ref{sec:inherit}
+nêu phần đồ án kế thừa từ Norris--Kim, còn Mục~\ref{sec:contrib} nêu phần việc mới.
+
+\input{chapters/01_scope}

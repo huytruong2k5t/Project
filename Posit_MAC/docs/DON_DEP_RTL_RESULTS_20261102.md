@@ -16,7 +16,7 @@ Tổng 35337 file được chuyển ra khỏi cây làm việc sau khi ZIP đã 
 
 ## Cách dùng sau dọn
 
-Common đã rà soát riêng:14→10 file SV; ba reference sang tb/reference/rtl/common, dyn_left_shifter_fixed4 lưu archive. Cả10 file còn lại đều reachable trong MAC; các phiên bản12/26/29/30/31/59 bit có chức năng khác nhau. [Bảng nơi gọi](../rtl/common/README.md), [bằng chứng dependency và SHA](../archive/cleanup_20261102/common_usage_audit.json). Không xóa helper đường exact NF khi kiến trúc NF chưa được chuyển sang approximate-only.
+Common đã rà soát riêng:14→10 file SV; ba reference sang tb/reference/rtl/common, dyn_left_shifter_fixed4 lưu archive. Cả10 file còn lại đều reachable trong MAC; các phiên bản12/26/29/30/31/59 bit có chức năng khác nhau. [Bảng nơi gọi](../rtl/_notes/common.md), [bằng chứng dependency và SHA](../archive/cleanup_20261102/common_usage_audit.json). Không xóa helper đường exact NF khi kiến trúc NF chưa được chuyển sang approximate-only.
 
 - [Kết quả đang giữ](../results/README.md): tám mốc có ý nghĩa và điểm vào CSV/report/log/source.
 - [Archive/index và hướng dẫn restore](../archive/cleanup_20261102/INDEX.md).

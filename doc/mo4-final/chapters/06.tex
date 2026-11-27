@@ -1,0 +1,85 @@
+\chapter{Kết luận và hướng phát triển}
+\label{ch:conclusion}
+
+\section{Kết luận}
+
+Đồ án đã thiết kế, verify và hiện thực trên FPGA Artix-7 lõi IP nhân--tích lũy
+\texttt{Posit(32,3)} multi-lane \texttt{posit\_mac\_f\_mo}, cấu hình chính \texttt{LANES}$=4$
+(\texttt{mo4}), dùng iterative multiplier dịch--cộng \texttt{FULL\_TERM26/Q24} không tốn DSP. Lõi
+đơn transaction \texttt{MAC-F} được dùng làm reference model differential và mốc so sánh;
+\texttt{MAC-NF}, \texttt{MAC-Quire} và ba cấu hình \texttt{Xilinx FP32} là đối chứng. Các kết
+quả chính:
+
+\begin{itemize}
+  \item \textbf{Kiến trúc.} \texttt{MAC-F} chỉ cho một transaction trong lõi nên đạt
+        $0{,}0554$ transaction/chu kỳ dù adder và packer phía sau nhận được một transaction
+ mỗi chu kỳ. \texttt{mo4} nhân bản riêng iterative multiplier thành bốn lane, cấp phát
+        vòng tròn, giữ tích ở từng lane và hợp nhất đúng thứ tự vào một adder 6 tầng và một
+        packer 2 tầng dùng chung. Pipeline được chia lại để mỗi tầng $\le 5$ mức LUT,
+        reset bất đồng bộ chỉ còn trên FF điều khiển, và mọi tín hiệu \texttt{ready} giữa
+        khối lớn đều đã chốt.
+  \item \textbf{Tính đúng.} \texttt{mo4} cho kết quả giống từng bit \texttt{posit\_mac\_f}
+        (\texttt{OPS1}) trên $2.166.348$ transaction mỗi cấu hình \texttt{LANES} $\in\{1,2,4\}$
+        (30/30 bài PASS, 0 sai lệch), gồm backpressure, reset khi có transaction đang bay, cấu
+        hình không hợp lệ và giá trị biên. Coverage trên RTL \texttt{mo4} đạt $100\%$ line,
+        $100\%$ branch sau 5 waiver có chứng minh và $98{,}59\%$ toggle; 100/100 bin chức
+        năng multi-lane đều xảy ra. Mô phỏng netlist post-route có SDF ở $5{,}0$\,ns khớp
+        REF trên 6/6 lượt ($20.000$ transaction mỗi lượt, kể cả có backpressure) với 0 vi phạm
+        \texttt{\$setup}/\texttt{\$hold}; cùng netlist ép ở $4{,}0$\,ns báo $4.333$ vi phạm.
+  \item \textbf{Tần số và tài nguyên.} \texttt{mo4} đạt
+        \textbf{$F_{\max,\mathrm{R2R}} \ge 200$\,MHz trên 8/8 strategy} ở $5{,}0$\,ns, không
+        \texttt{phys\_opt}, với \textbf{1.660 LUT, 1.648 FF, 0 DSP}. Biên mỏng: WNS R2R nhỏ
+        nhất $+0{,}001$\,ns, và ở $5{,}2$\,ns chỉ 7/8 strategy đạt. Tần số toàn thiết kế với
+        I/O budget $2{,}5/0{,}5$\,ns là $\ge 142{,}9$\,MHz (8/8 ở $7{,}0$\,ns), bằng
+        \texttt{MAC-F}; khoảng cách tới 200\,MHz nằm hoàn toàn ở đường ra tổ hợp
+        \texttt{in\_ready}.
+  \item \textbf{Throughput.} Trên luồng độc lập, \texttt{mo4} đạt \textbf{82,95\,M\,MAC/s}
+        ở $n=12$ ($7{,}48\times$ số transaction/chu kỳ của \texttt{MAC-F}, khoảng $8{,}7\times$
+        tính theo thời gian). Trên FIR 32 hệ số và tích vô hướng 128 chiều với $K=8$ chuỗi
+        xen kẽ, \texttt{mo4} nhanh hơn \texttt{MAC-F} $7{,}82\times$ và $7{,}65\times$; với một
+        chuỗi phụ thuộc ($K=1$) hai lõi ngang nhau. Muốn dùng hết bốn lane, ứng dụng cần
+        khoảng 9 chuỗi độc lập.
+  \item \textbf{Năng lượng.} Đo bằng SAIF từ mô phỏng netlist post-route trên cùng tải,
+        dynamic energy mỗi MAC của \texttt{mo4} là \textbf{0,591\,nJ}, thấp hơn khoảng
+        $31\%$ so với \texttt{MAC-F} ($0{,}853$\,nJ), chủ yếu do công suất clock được chia
+        cho nhiều MAC hơn.
+  \item \textbf{Độ chính xác.} Vì giống từng bit \texttt{MAC-F}, \texttt{mo4} kế thừa toàn bộ
+        đặc tính số học: P95 sai số tích $0{,}0297\%$ ở \texttt{OPS1/n12}, FIR
+        $\mathrm{SNR}=72{,}5$\,dB (cao hơn \texttt{FP16} $+10{,}3$\,dB, \texttt{BF16}
+        $+28{,}4$\,dB, thấp hơn \texttt{FP32}), NN P95 $5{,}66{\times}10^{-4}$ và $200/200$ vectơ
+        \texttt{DynScale} hữu hạn ở nơi \texttt{FP32}/\texttt{FP16}/\texttt{BF16} thất bại.
+  \item \textbf{So với \texttt{Xilinx FP32}.} FP32 pipeline vẫn hơn về throughput luồng
+        độc lập ($178{,}6$--$192{,}3$\,M\,MAC/s, route thực ở chu kỳ đích), diện tích--thời gian
+        (khoảng 4--5 lần) và độ chính xác; \texttt{mo4} thu hẹp khoảng cách throughput từ khoảng
+        20 lần (\texttt{MAC-F}) xuống khoảng $2{,}2$--$2{,}3$ lần. Với $K=8$ chuỗi phụ thuộc xen kẽ
+        thì hai bên ngang nhau ($74{,}7$ so với $69{,}9$--$88{,}8$\,M\,MAC/s). \texttt{mo4} không
+        dùng DSP và có dải động $2^{\pm 240}$.
+\end{itemize}
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.10}
+  \caption{Mục tiêu và kết quả đạt được.}
+  \label{tab:status}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{33mm}Y Y@{}}
+    \toprule
+    Hạng mục & Kết quả & Ghi chú \\
+    \midrule
+    Tần số \texttt{mo4} & $F_{\max,\mathrm{R2R}} \ge 200$\,MHz, 8/8 @ $5{,}0$\,ns; toàn thiết kế $\ge 142{,}9$\,MHz, 8/8 @ $7{,}0$\,ns. &
+      Biên R2R $+0{,}001$\,ns; $5{,}2$\,ns 7/8. Critical path toàn thiết kế: \texttt{in\_ready}. \\
+    Tài nguyên & 1.660 LUT, 1.648 FF, 0 DSP, 0 BRAM. &
+      $+36\%$ LUT, $+111\%$ FF so với \texttt{MAC-F}; $\mathrm{LUT}{\times}\mathrm{ns}/\mathrm{MAC}$ giảm $6{,}4\times$. \\
+    Throughput & $82{,}95$\,M\,MAC/s ($n=12$), $90{,}3$ ($n$ ngẫu nhiên). &
+      FIR/NN $K=8$: $7{,}82\times$ / $7{,}65\times$ \texttt{MAC-F}; $K=1$: ngang \texttt{MAC-F}. \\
+    Năng lượng (SAIF) & $0{,}591$\,nJ/MAC (W1), $0{,}555$ (W2). & $-31\%$ so với \texttt{MAC-F}; không tính \textit{glitch}. \\
+    Differential verification & 30/30 PASS, $2.166.348$ transaction/cấu hình, 0 sai lệch. & REF \texttt{posit\_mac\_f} \texttt{cfg\_ops}$=1$. \\
+    Coverage & Line/branch $100\%$ sau 5 waiver, toggle $98{,}59\%$; 100/100 bin (L4). & Thô: $97{,}25\%$ / $99{,}42\%$. \\
+    Netlist có trễ & 6/6 lượt khớp REF ở $5{,}0$\,ns, 0 vi phạm. & \texttt{Questa} 25.1, góc \texttt{slow/max}. \\
+    Reference core \texttt{MAC-F} & 1.221 LUT, 781 FF; $\ge 172{,}4$\,MHz R2R (8/8); $9{,}56$\,M\,MAC/s. & Kiểm đầy đủ với golden model; coverage $96{,}30\%$ / $100\%$. \\
+    Đối chứng & \texttt{MAC-NF} $\ge 135{,}1$\,MHz; \texttt{MAC-Quire} 98,2\,MHz, sai số chuỗi $1{,}73{\times}10^{-8}$. & Xác nhận chọn kiến trúc hợp nhất \texttt{MAC-F} làm nền. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\input{chapters/06_next}

@@ -1,23 +1,57 @@
-# RTL đang sử dụng — 07/11/2026
+# RTL — bố cục theo lõi (27/11/2026)
 
-Cây làm việc có36 file SV, tất cả thuộc NF/F hoặc quire. Không còn posit_parser_f.sv; posit_parser_f_regime_lod.sv vẫn là dependency đang sử dụng.
+Mỗi lõi nằm trong một thư mục riêng và **tự chứa đầy đủ** mọi module con nó dùng
+(parser, multiplier, adder, packer, shifter/LOD). Muốn tổng hợp hoặc mô phỏng một lõi
+chỉ cần thư mục của lõi đó.
 
-| Phạm vi | Top | File list | Module reachable |
-|---|---|---|---:|
-| NF/F hợp nhất |posit_mac_nf,posit_mac_f|[mac_active.f](mac_active.f)|30|
-| NF khóa ngày 05/11 |posit_mac_nf|[mac_nf.f](../releases/nf_f_20261105/source/rtl/mac_nf.f)|29|
-| F khóa ngày 05/11 |posit_mac_f|[mac_f.f](../releases/nf_f_20261105/source/rtl/mac_f.f)|27|
-| Quire |posit_mac_quire|[quire_active.f](quire_active.f)|19|
+| Thư mục | Top | Vai trò | File SV | Filelist tự chứa |
+|---|---|---|---:|---|
+| [`mac_f_mo/`](mac_f_mo/) | `posit_mac_f_mo` (wrapper `mac_f_mo_wrapper`, tham số `LANES`) | **Lõi chính mo4**: MAC-F đa làn, nhiều giao dịch đang xử lý | 36 | [`mac_f_mo.f`](mac_f_mo/mac_f_mo.f) |
+| [`mac_f/`](mac_f/) | `posit_mac_f` | MAC-F một giao dịch (tham chiếu, REF của diff testbench mo4) | 27 | [`mac_f.f`](mac_f/mac_f.f) |
+| [`mac_nf/`](mac_nf/) | `posit_mac_nf` | MAC-NF: làm tròn tích trước khi cộng (đối chứng) | 29 | [`mac_nf.f`](mac_nf/mac_nf.f) |
+| [`mac_quire/`](mac_quire/) | `posit_mac_quire` | MAC tích lũy quire (đối chứng độ chính xác) | 19 | [`mac_quire.f`](mac_quire/mac_quire.f) |
 
-NF/F dùng chung `posit_parser_mul` cho cả A, B và C. A/B dùng 12 bit fraction cao và `tail_cut`. C ghép hai ngõ ra fraction thành đủ 26 bit để đưa vào bộ cộng. Các instance giữ hai tầng elastic và nhận ba toán hạng song song. NF/F cũng dùng chung multiplier approximate12/FULL_TERM26/Q24, adder 5 tầng và Packer RNE 2 tầng. C nhận trực tiếp từ cổng top.
+Mỗi thư mục có thêm một bản `posit_mac.vh`.
 
-## Hai bản khóa ngày 05/11
+Trong `mac_f_mo/`, các file mang hậu tố `_mo.sv` cùng `mac_f_mo_wrapper.sv` là phần riêng
+của mo4 (13 file). Đây cũng là phạm vi đo structural coverage. Các file còn lại là bản sao
+module con dùng chung.
 
-- [NF lock](../releases/nf_f_20261105/nf.lock.json).
-- [F lock](../releases/nf_f_20261105/f.lock.json).
-- [Nguồn chung đã khóa](../releases/nf_f_20261105/source/rtl/).
-- Kiểm nguồn live và snapshot: python3 -B scripts/audit_current_locks.py từ gốc Posit_MAC.
+## Module con dùng chung
 
-Đã gỡ production.f/production_freeze, shared_multiplier_checkpoint, feedforward_checkpoint và checkpoint quire cũ. Các khóa cũ không còn là nguồn hiện hành. Báo cáo lịch sử vẫn được giữ ở results; không dùng số10M hoặc timing cũ cho một nguồn khác.
+Các file dùng chung có **nội dung giống hệt nhau (byte-identical)** ở mọi thư mục lõi
+chứa chúng. Khi sửa một module dùng chung, phải chép bản sửa sang tất cả các lõi có file đó.
 
-Reference implementation trong tb/reference/rtl vẫn được giữ vì testbench equivalence hiện hành cần chúng. Chúng là reference kiểm chứng, không là phiên bản DUT đang khóa. RTL quire đang làm việc cũng giữ nguyên và không được gắn nhãn release NF/F.
+| Nhóm | File | Có trong |
+|---|---|---|
+| Parser | `posit_parser.sv`, `posit_parser_mul.sv`, `posit_parser_f_regime_lod.sv` | mo, f, nf (quire: `posit_parser`, `_regime_lod`) |
+| Multiplier | `mul_iter_core.sv`, `sac_step_comb.sv`, `sbm_shift_comb.sv`, `sbm_accum_comb.sv` | mọi lõi |
+| | `ops_sel_comb.sv`, `mul_prepack_norm_comb.sv` | f, nf (quire: `ops_sel_comb`) |
+| Adder 5 tầng | `posit_add.sv`, `posit_add_{prepare,align,arith,lod,norm}_comb.sv` | mo, f, nf |
+| Packer RNE | `posit_pack.sv`, `posit_pack_prepare.sv`, `posit_pack_finish.sv` | mọi lõi |
+| Shifter/LOD | `dyn_left_shifter*.sv`, `dyn_right_shifter_fixed{2,4}.sv`, `lod_lzd_core_fixed{2,4}.sv` | theo nhu cầu từng lõi |
+
+Ghi chú thiết kế của nhóm multiplier và common trước đây nằm trong `_notes/`.
+
+## Filelist kết hợp (giữ cho script hiện có)
+
+Các script trong `scripts/` và `syn/` đọc RTL qua ba filelist dưới đây. Mỗi module chỉ được
+liệt kê một lần, nên khi biên dịch chung nhiều lõi không bị định nghĩa trùng module.
+
+- [`mac_f_mo_active.f`](mac_f_mo_active.f): mo4 + MAC-F (REF) + MAC-NF, dùng cho diff
+  testbench, coverage và sweep PnR mo1/mo2/mo4.
+- [`mac_active.f`](mac_active.f): MAC-NF + MAC-F.
+- [`quire_active.f`](quire_active.f): MAC-Quire.
+
+## Lint nhanh (WSL, từ gốc `Posit_MAC`)
+
+```sh
+verilator --lint-only --timing -Irtl/mac_f_mo --top-module posit_mac_f_mo -f rtl/mac_f_mo/mac_f_mo.f
+verilator --lint-only --timing -Irtl -GLANES=4 --top-module mac_f_mo_diff_tb -f rtl/mac_f_mo_active.f tb/mac_f_mo_diff_tb.sv
+```
+
+Sau khi tái cơ cấu, Verilator 5.032 lint sạch (0 error, 0 warning) cả bốn lõi tự chứa và
+ba filelist kết hợp. Kết quả giống hệt bố cục cũ.
+
+`asic/genus_gpdk045_preroute/rtl/`, `releases/*/source/rtl/` và `tb/reference/rtl/` là các
+snapshot/reference đã khóa, giữ nguyên bố cục cũ có chủ ý.

@@ -1,0 +1,21 @@
+\begin{engineeringtable}{Khác biệt RTL giữa reference core \texttt{MAC-F} và lõi chính \texttt{posit\_mac\_f\_mo} (bản \texttt{1b4}).}{tab:mo-rtl-delta}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.15\textwidth} >{\raggedright\arraybackslash}p{.24\textwidth} Y >{\raggedright\arraybackslash}p{.17\textwidth}@{}}
+\toprule
+\textbf{Khối} & \textbf{\texttt{MAC-F} (tham chiếu)} & \textbf{\texttt{mo4} (lõi chính)} & \textbf{Mục đích} \\
+\midrule
+Điều phối & \texttt{mac\_f\_wrapper}, \texttt{busy\_q} giữ từ nhận tới trả: 1 transaction trong lõi & \texttt{mac\_f\_mo\_wrapper \#(LANES)}: cấp phát vòng tròn bằng \texttt{wr\_ptr\_q}/\texttt{wr\_oh\_q}, hợp nhất đúng thứ tự bằng \texttt{rd\_ptr\_q}/\texttt{rd\_oh\_q}; tối đa \texttt{LANES}$+13$ transaction đang bay & Nhiều transaction cùng tính \\
+Cấu hình & \texttt{cfg\_n}, \texttt{cfg\_ops} chốt ở handshake & Chỉ \texttt{cfg\_n}, đi qua pipeline 2 tầng đồng bộ với Parser; OPS1 cố định theo mục tiêu đồ án & Đúng hành vi mục tiêu; bỏ MUX OPS \\
+Parser & \texttt{posit\_parser\_mul}: \texttt{tail\_cut} sau bộ dịch & \texttt{posit\_parser\_mul\_mo}: \texttt{tail\_cut} tính song song từ \texttt{p1\_payload\_seed\_q}, \texttt{p1\_cnt\_q}; reset chỉ trên \texttt{valid} & Rút đường P2 \\
+Chọn toán hạng & \texttt{ops\_sel\_comb}, tổ hợp vào thẳng multiplier & \texttt{ops\_sel\_mo}: dấu hiệu popcount trong 3 mức LUT6, chọn và bypass ở mức thứ 4; thêm \texttt{ops\_reg} co giãn & Cắt quạt ra 4 lane \\
+Multiplier & \texttt{mul\_iter\_core}: bộ dịch thùng L1, \texttt{scale\_q}, tách bit 1 bằng $x\land(x-1)$; 235 LUT, 120 FF & \texttt{mul\_iter\_core\_mo}: xóa bit 1 dẫn đầu bằng prefix-OR, CLZ trực tiếp, bộ đếm lùi \texttt{rem\_q}; L2 dịch 24 bit trong 2 mức; 101--161 LUT, 113 FF mỗi lane & Nửa LUT mỗi lane, L1 ngắn \\
+Giữ tích & Tích vào thẳng adder ở \texttt{core\_done} & 1 FF \texttt{hold\_valid\_q}[$l$] và ngữ cảnh $C$ riêng mỗi lane; \texttt{release\_result}$=$\texttt{lane\_pop}[$l$] & Lane rảnh ngay khi hợp nhất \\
+Chuẩn hóa tích & \texttt{mul\_prepack\_norm\_comb} & Một bộ chuẩn hóa dùng chung sau MUX \texttt{rd\_ptr\_q}, rồi \texttt{merge\_reg} co giãn & Tách MUX khỏi S1 \\
+Adder & \texttt{posit\_add} 5 tầng (S1 so sánh, hoán đổi và chuẩn bị) & \texttt{posit\_add\_mo} 6 tầng: S1a so sánh; S1b hoán đổi 1 LUT3 và dịch thô; S2 dịch tinh 2 mức; S5 giải mã trước cho packer & Rút đường S1/S2 \\
+Packer & \texttt{posit\_pack} 2 tầng, dịch 59 bit & \texttt{posit\_pack\_mo} 2 tầng: P1 dịch 33 bit 3 mức, sticky OR khối; đệm 2 khe sau P1, \texttt{in\_ready} đã chốt; P2 bỏ cây kẹp 31 bit & Rút P1/P2, chặn \texttt{out\_ready} \\
+Reset & Bất đồng bộ trên cả datapath & Bất đồng bộ chỉ trên FF điều khiển; FF datapath \texttt{extract\_reset="no"} & Bỏ đường \texttt{meta\_sync2}$\to$\texttt{CLR} \\
+Độ trễ & -- & $+3$ chu kỳ (\texttt{ops\_reg}, \texttt{merge\_reg}, S1b); \texttt{LANES}$=1$: tối đa 24 so với 21 chu kỳ & Đổi lấy 200\,MHz \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}

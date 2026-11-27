@@ -1,0 +1,92 @@
+\section{Reset, nghẽn đầu ra và các invariant}
+\label{sec:mo-ctrl}
+
+\paragraph{Reset.} \texttt{rst\_n} đi qua một FF đồng bộ \texttt{reset\_bridge\_q} rồi
+xóa bất đồng bộ hai tầng \texttt{meta\_sync1/2} của wrapper; mỗi Parser, mỗi lane, adder
+và packer có cặp \texttt{meta\_sync} riêng nhận cùng \texttt{reset\_n}. Khi
+\texttt{meta\_sync2}$=0$, mọi \texttt{valid}, \texttt{busy}, \texttt{hold\_valid\_q} và
+con trỏ về 0 (con trỏ one-hot về lane 0), nên transaction đang bay bị hủy và không bao giờ
+xuất hiện ở cổng ra sau reset. \texttt{in\_ready} và \texttt{out\_valid} đều AND với
+\texttt{rst\_n}$\land$\texttt{meta\_sync2}, nên không có handshake nào trong lúc reset.
+Register dữ liệu không được xóa; điều này an toàn vì dữ liệu chỉ được đọc khi
+\texttt{valid} tương ứng bằng 1. Bài kiểm T8 hạ \texttt{rst\_n} ở 20 thời điểm ngẫu nhiên
+khi có ít nhất hai transaction đang bay và xác nhận không có kết quả cũ nào lọt ra.
+
+\paragraph{Nghẽn đầu ra.} Khi \texttt{out\_ready}$=0$, P2 giữ nguyên \texttt{d},
+\texttt{flags}, \texttt{out\_valid}. Transaction tiếp theo dừng ở khe chính của P1, transaction
+ sau nữa vào khe phụ, rồi \texttt{in\_ready} của packer về 0 ở chu kỳ sau. Các
+tầng của adder lần lượt đầy, \texttt{add\_ready}$=0$ giữ \texttt{merge\_reg}; lane đến
+lượt không được hợp nhất nên giữ tích trong \texttt{hold\_valid\_q} và \texttt{busy\_q}
+vẫn bằng 1. Khi con trỏ ghi chỉ tới một lane đang bận, \texttt{ops\_ready}$=0$, Parser dừng
+và \texttt{in\_ready} của lõi về 0. Không tầng nào ghi đè dữ liệu chưa được lấy; khi
+\texttt{out\_ready} lên lại, pipeline tiếp tục đúng thứ tự.
+
+\paragraph{Invariant được kiểm bằng assertion.} RTL mang các assertion sau (bị loại khi synthesis,
+luôn bật trong mọi mô phỏng của Chương~\ref{ch:evaluation}):
+\begin{itemize}
+  \item H1: không phát vào lane đang giữ tích; lane đang giữ tích có \texttt{core\_ready}$=0$.
+  \item H2: \texttt{cfg\_n} đồng bộ với Parser (\texttt{cfg\_p1\_ready}$=$\texttt{ready\_a},
+        \texttt{cfg\_p2\_valid\_q}$=$\texttt{valid\_a}) và luôn $\le12$.
+  \item H3: ba Parser cùng \texttt{ready}/\texttt{valid}; mọi lane đã ra khỏi reset khi
+        wrapper ra khỏi reset.
+  \item H6: không chốt tích mới vào lane có \texttt{hold\_valid\_q}$=1$.
+  \item Số transaction đang bay trong $[0,\texttt{LANES}+13]$; không lane nào báo
+        \texttt{state\_error} (tràn bộ tích lũy 26 bit).
+\end{itemize}
+
+\paragraph{Chuỗi \texttt{ready} là giới hạn còn lại.} Ở $5{,}0$\,ns, sáu trong tám critical path
+ của 8 lượt quét strategy ở $5{,}0$\,ns (nhóm F1, Bảng~\ref{tab:mo-fmax-strategies}) là đường điều khiển chứ không phải datapath: năm đường kết thúc ở
+chân cho phép (CE) của register, ví dụ \texttt{g\_lane[2].u\_core/busy\_q} $\to$ CE của
+\texttt{u\_b/p1\_cnt\_q} và \texttt{g\_multi.wr\_ptr\_q} $\to$ CE của
+\texttt{u\_c/p1\_payload\_seed\_q}; một đường đi từ \texttt{u\_add/valid\_q[4]} vào
+\texttt{g\_lane[2].u\_core/busy\_q}. Chúng là các đoạn
+của chuỗi \texttt{busy\_q} $\to$ \texttt{core\_ready} $\to$ \texttt{wr\_lane\_free} $\to$
+\texttt{ops\_ready} $\to$ \texttt{p2\_ready} $\to$ \texttt{p1\_ready} của Parser, và chuỗi
+\texttt{valid\_q} của adder $\to$ \texttt{add\_ready} $\to$ \texttt{merge\_fire} $\to$
+\texttt{lane\_pop}. Mỗi đoạn ngắn về logic nhưng có quạt ra lớn tới hàng chục FF
+datapath. Hai đường còn lại là datapath (Parser A qua OPS vào \texttt{ops\_x\_q};
+\texttt{frac\_hi\_q} của adder qua phân loại P1 vào khe phụ). Hướng tiếp theo để có thêm biên là chốt thêm \texttt{ready} ở biên Parser--OPS
+như đã làm ở packer.
+
+\paragraph{Đường ra \texttt{in\_ready} và $F_{\max}$ toàn thiết kế.} \texttt{in\_ready} của
+lõi là hàm tổ hợp của chính chuỗi \texttt{ready} trên (cùng \texttt{rst\_n},
+\texttt{meta\_sync2} và phép kiểm \texttt{cfg\_n}$\le 12$), nên đường từ \texttt{busy\_q} hay
+\texttt{wr\_ptr\_q} ra cổng \texttt{in\_ready} phải gánh thêm $0{,}5$\,ns output delay của hợp
+đồng đo. Ở $5{,}0$\,ns, WNS toàn thiết kế của các lượt F1 vì vậy âm ($-1{,}58\ldots-1{,}91$\,ns)
+dù mọi đường R2R đều đạt, và báo cáo nêu riêng $F_{\max,\mathrm{R2R}}$ (200\,MHz) với $F_{\max}$
+toàn thiết kế. Quét $6{,}0\ldots7{,}6$\,ns rồi chạy 8 strategy ở điểm đạt cho $F_{\max}$
+toàn thiết kế $\ge 142{,}9$\,MHz (8/8 ở $7{,}0$\,ns), và cả 16 lượt đều có critical path loại
+register $\to$ \texttt{in\_ready}; đường cổng vào $\to$ cổng ra qua \texttt{cfg\_n} không găng
+(Mục~\ref{sec:eval-whole}). Khi tích hợp vào bus, đặt một tầng đệm có register trước lõi
+hoặc đăng ký hóa \texttt{in\_ready} sẽ đưa đường này về miền R2R.
+
+\section{Lộ trình tối ưu từ 172,4\,MHz lên 200\,MHz}
+\label{sec:mo-roadmap}
+
+Bản multi-lane đầu tiên có đủ chức năng (Mốc 2) đã đóng R2R ở $5{,}8$\,ns trên 8/8 strategy,
+ngang \texttt{MAC-F}, với các thay đổi \texttt{ops\_reg}, \texttt{merge\_reg},
+\texttt{mul\_iter\_core\_mo}, packer dịch 33 bit và bỏ reset bất đồng bộ trên
+datapath. Bảng~\ref{tab:mo-roadmap} ghi các vòng tiếp theo nhằm đạt $5{,}0$\,ns cùng
+critical path ở lượt Default của từng vòng: giải mã con trỏ vào lane, dịch căn chỉnh của adder,
+chuỗi \texttt{ready} từ packer, rồi so sánh thang ở S1a. Bản khóa \texttt{1b4}
+chứa lời giải cho từng đường này: con trỏ one-hot đã chốt
+(\texttt{wr\_oh\_q}/\texttt{rd\_oh\_q}), tách S1a/S1b và đưa dịch thô lên S1b, đệm hai khe
+sau P1, so sánh thang qua bit dấu của hiệu 12 bit, cùng \texttt{ops\_sel\_mo} bốn mức LUT và
+P2 không còn cây kẹp biên. Vì mã nguồn của các bản trung gian không được giữ, báo cáo không
+gán từng thay đổi cho từng vòng; riêng việc bỏ cây kẹp biên ở P2 được ghi trong tiêu đề
+tệp là thuộc bản \texttt{1b3}.
+
+\input{chapters/tables/mo_opt_roadmap}
+
+Ba nhận xét rút ra từ lộ trình này. Thứ nhất, tối ưu một đường thường làm lộ đường kế
+tiếp ở khối khác: critical path ở lượt Default lần lượt nằm ở điều phối, adder, packer
+rồi lại adder, trước khi phân tán hẳn ở \texttt{1b4}. Thứ hai, số
+lượt đạt không tăng đơn điệu: \texttt{1b3} dùng thêm khoảng 70 LUT so với \texttt{1b2} và
+chỉ đạt 1/9 lượt, trước khi \texttt{1b4} giảm lại LUT và đạt 8/8. Do đó kết luận chỉ được
+rút từ quét đủ 8 strategy trên bản đã khóa, không từ một lượt Default may mắn. Thứ ba,
+biên của \texttt{1b4} mỏng: WNS R2R nhỏ nhất $+0{,}001$\,ns, trung vị $+0{,}074$\,ns, và ở
+$5{,}2$\,ns có một strategy trượt ($-0{,}024$\,ns, 7/8) trong khi $5{,}4$\,ns lại đạt
+8/8. Mức 200\,MHz là kết quả đã verify của bản khóa trên 8 strategy, nhưng một thay
+đổi RTL nhỏ hoặc phiên bản Vivado khác có thể cần quét lại. Với cùng RTL, \texttt{mo2} đạt
+R2R ở $5{,}0$\,ns và \texttt{mo1} ở $5{,}4$\,ns ($185{,}2$\,MHz) trên strategy Default
+(quét đơn điệu $5{,}0\ldots5{,}8$\,ns); số liệu đầy đủ ở Chương~\ref{ch:measurements}.

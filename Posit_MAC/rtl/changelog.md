@@ -28,7 +28,7 @@ Sau khi chạy tổng hợp thực tế trên Vivado (`xc7z020clg484-1`, Out-Of-
 
 ### 2. Trạng thái Kiến trúc Hiện tại theo File (Active Baseline)
 
-#### `rtl/adder/posit_add_norm_comb.sv` (Giữ nguyên tối ưu hóa ngày 2026-11-06)
+#### `rtl/mac_f_mo/posit_add_norm_comb.sv` (Giữ nguyên tối ưu hóa ngày 2026-11-06)
 - Loại bỏ hoàn toàn `clear_val` và 41 MUX 2:1 trên `sf`, `frac_hi`, `sticky`:
   ```systemverilog
   assign sf      = sf_raw;
@@ -37,7 +37,7 @@ Sau khi chạy tổng hợp thực tế trên Vivado (`xc7z020clg484-1`, Out-Of-
   ```
 - Giữ nguyên logic bảo vệ cờ `final_zero`, `is_nar`, `sign`, và `flags_out`.
 
-#### `rtl/packer/posit_pack_prepare.sv` & `rtl/common/dyn_right_shifter_fixed2.sv` (Khôi phục kiến trúc song song)
+#### `rtl/mac_f_mo/posit_pack_prepare.sv` & `rtl/mac_f_mo/dyn_right_shifter_fixed2.sv` (Khôi phục kiến trúc song song)
 - Khôi phục bộ dịch phải 5 tầng thuần túy `dyn_right_shifter_fixed2` (không có tap `sticky_drop` trung gian để bảo toàn khả năng tối ưu hóa LUT của bộ dịch).
 - Khôi phục khối tạo mặt nạ nhiệt kế song song 1-LUT6 `g_sticky_mask`:
   ```systemverilog

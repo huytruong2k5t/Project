@@ -1,0 +1,20 @@
+\begin{table}[!htbp]
+  \centering
+  \caption{PPA post-route của \texttt{MAC-F} và \texttt{posit\_mac\_f\_mo} (\texttt{LANES} $\in \{1, 2, 4\}$) trên \texttt{xc7a35tcpg236-1}.}
+  \label{tab:multilane-ppa}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}l r r r r Y r r r@{}}
+    \toprule
+    \textbf{Lõi} & \textbf{LUT} & \textbf{FF} & \textbf{DSP} & \textbf{$F_{\max,\mathrm{R2R}}$} & \textbf{Mức verify} & \textbf{Transaction/chu kỳ} & \textbf{Throughput} & \textbf{LUT$\times$ns/MAC} \\
+    & & & & (MHz) & & ($n=12$ / ngẫu nhiên) & (M\,MAC/s) & ($n=12$) \\
+    \midrule
+    \texttt{MAC-F} & 1.221 & 781 & 0 & 172,4 & 8/8 strategy @ $5{,}8$\,ns & 0,0554 / 0,0593 & 9,56 / 10,2 & $1{,}28{\times}10^5$ \\
+    \texttt{mo1} & 1.264 & 1.164 & 0 & 185,2 & 1 strategy @ $5{,}4$\,ns & 0,1107 / 0,1270 & 20,5 / 23,5 & $6{,}17{\times}10^4$ \\
+    \texttt{mo2} & 1.425 & 1.329 & 0 & 200 & 1 strategy @ $5{,}0$\,ns & 0,2161 / 0,2421 & 43,2 / 48,4 & $3{,}30{\times}10^4$ \\
+    \textbf{\texttt{mo4}} & \textbf{1.660} & \textbf{1.648} & \textbf{0} & \textbf{200} & \textbf{8/8 strategy @ $5{,}0$\,ns} & 0,4147 / 0,4513 & 82,9 / 90,3 & $2{,}00{\times}10^4$ \\
+    \bottomrule
+  \end{tabularx}
+  \tablenote{Ghi chú: LUT/FF lấy ở lượt $10$\,ns (cùng điểm đo với $1.221$ LUT của \texttt{MAC-F}); ở $5{,}0$\,ns \texttt{mo4} dùng $1.695$--$1.706$ LUT do Vivado tối ưu mạnh hơn khi bị siết ràng buộc. Throughput đo trên luồng độc lập (T9); trên một chuỗi phụ thuộc \texttt{mo4} đạt $9{,}51$\,M\,MAC/s, ngang \texttt{MAC-F} (Bảng~\ref{tab:mo-app}). Không lượt nào dùng \texttt{phys\_opt}. Cột $F_{\max}$ là miền R2R; $F_{\max}$ toàn thiết kế ở Bảng~\ref{tab:mo-whole}. \texttt{mo1}, \texttt{mo2} mới quét một strategy (\texttt{Default}); \texttt{mo1} trượt ở $5{,}0$ và $5{,}2$\,ns. Timing margin của \texttt{mo4} ở Bảng~\ref{tab:mo-fmax-strategies}.}
+\end{table}

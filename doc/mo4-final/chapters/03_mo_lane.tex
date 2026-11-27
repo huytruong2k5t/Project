@@ -1,0 +1,241 @@
+\section{Multiplier lane \texttt{mul\_iter\_core\_mo}}
+\label{sec:mo-lane}
+
+Mỗi lane tính tích FULL\_TERM26/Q24 theo nguyên lý ở Chương~\ref{ch:arithmetic}: với $Y=1.f_Y$
+(13 bit, Q12) và $X$ là 12 bit fraction của toán hạng còn lại,
+\begin{equation}
+  \widehat P = Y\Bigl(1+\sum_{i=1}^{t}2^{-p_i}\Bigr),\qquad
+  t=\min\bigl(\mathrm{popcount}(X),n\bigr),
+  \label{eq:mo-fullterm}
+\end{equation}
+trong đó $p_1<p_2<\dots$ là vị trí các bit 1 của $X$ tính từ dấu chấm, lấy từ cao xuống
+thấp. Mọi số hạng $Y\cdot2^{-p_i}$ đều nằm trọn trong lưới Q24 26 bit nên không có số
+hạng nào bị cắt; xấp xỉ duy nhất là bỏ 14 bit thấp của fraction đầu vào và dừng sau $n$
+vòng. Thuật toán~\ref{alg:mo-lane} mô tả đường từ chọn toán hạng \texttt{ops\_sel\_mo}
+(dòng~\ref{ln:lane-ops-a}--\ref{ln:lane-ops-b}, Mục~\ref{sec:mo-ops}) tới ba tầng
+L1--L3 của \texttt{mul\_iter\_core\_mo}. Hình~\ref{fig:mo-lane},
+\ref{fig:mo-sbm-shift} và \ref{fig:mo-sbm-accum} lần lượt minh họa đường tạo token,
+dịch số hạng và tích lũy.
+
+Tại cạnh \texttt{launch}, L0 nạp X vào \texttt{fx\_q}, Y vào \texttt{y\_q},
+\texttt{cfg\_n} vào \texttt{rem\_q}, đặt \texttt{first\_q} và chốt dấu, thang,
+cờ cắt đầu vào của tích. Trong pha \texttt{emitting\_q}, kết quả \texttt{fx\_next}
+hồi tiếp về \texttt{fx\_q} và mỗi lần nạp token vào nhóm thanh ghi \texttt{t1\_*}
+tiêu thụ một lượt đếm. Token có \texttt{is\_last}$=1$ kết thúc pha phát của lane.
+
+\begin{reportpseudocode}{alg:mo-lane}{Chọn toán hạng OPS1 và nhân lặp FULL\_TERM26/Q24 trên một lane (\texttt{ops\_sel\_mo}, \texttt{mul\_iter\_core\_mo}).}
+  {toán hạng đã giải mã $A,B$ (gồm $s,z,\eta,sf,f_H,\mathrm{cut}$), cờ $\eta_C$, số vòng $n\le12$}
+  {tích $\mathrm{acc}$ trên lưới Q24 ($\in[1,4)$ hoặc $0$), dấu $s$, thang $b$, cờ $\iota$ (\texttt{input\_cut}), $\alpha$ (\texttt{approx\_cut})}
+  \ALn{\kw{procedure} \fn{LaneMul}$(A,B,\eta_C,n)$}{}
+  \ALs[1]{Tầng OPS: chọn toán hạng (Mục~\ref{sec:mo-ops})}
+  \ALn[1]{$\beta\gets z_A\lor z_B\lor\eta_A\lor\eta_B\lor\eta_C$\label{ln:lane-ops-a}}{bypass ngoại lệ}
+  \ALn[1]{$\chi\gets\mathrm{pc}(f_{H,B})<\mathrm{pc}(f_{H,A})$}{min-popcount, hòa chọn $A$}
+  \ALn[1]{\kw{if} $\beta$ \kw{then} $(X,Y,s,b,\iota)\gets(0,0,0,0,0)$}{vẫn chạy một token init}
+  \ALn[1]{\kw{else}}{}
+  \ALn[2]{$X\gets\chi\ ?\ f_{H,B}:f_{H,A}$;\quad $Y\gets1.\bigl(\chi\ ?\ f_{H,A}:f_{H,B}\bigr)$}{$X$ quyết định số vòng}
+  \ALn[2]{$s\gets s_A\oplus s_B$;\quad $b\gets sf_A+sf_B$;\quad $\iota\gets\mathrm{cut}_A\lor\mathrm{cut}_B$\label{ln:lane-ops-b}}{}
+  \ALn[1]{\kw{end if}}{}
+  \ALn[1]{$fx\gets X$;\quad $\mathrm{rem}\gets n$;\quad $\mathrm{first}\gets1$}{phát vào lane, $\mathrm{busy}\gets1$}
+  \ALn[1]{\kw{repeat}}{L1--L3 chạy chồng, 1 token/chu kỳ}
+  \ALs[2]{Tầng L1: sinh token}
+  \ALn[2]{$\mathrm{clz}\gets\fn{Clz}_{12}(fx)$}{bit 1 cao nhất nặng $2^{-(\mathrm{clz}+1)}$}
+  \ALn[2]{$\mathrm{init}\gets(fx=0)\lor(\mathrm{rem}=0)$}{token chỉ nạp $Y$\kern-.222em}
+  \ALn[2]{$\mathrm{last}\gets\bigl(\mathrm{pc}(fx)\le1\bigr)\lor(\mathrm{rem}\le1)$}{}
+  \ALn[2]{$\mathrm{cut}\gets(fx\ne0\land\mathrm{rem}=0)\lor\bigl(\mathrm{pc}(fx)>1\land\mathrm{rem}=1\bigr)$}{còn bit 1 chưa xử lý}
+  \ALn[2]{$fx_i\gets fx_i\land\bigvee_{j>i}fx_j$ \ \kw{for all} $i$;\quad $\mathrm{rem}\gets\mathrm{rem}-1$}{xóa bit 1 cao nhất, \eqref{eq:mo-prefixor}}
+  \ALs[2]{Tầng L2: dịch số hạng}
+  \ALn[2]{$\mathrm{term}\gets\mathrm{init}\ ?\ 0:Y\cdot2^{-(\mathrm{clz}+1)}$}{dịch $0..3$ rồi $0/4/8$ bit}
+  \ALs[2]{Tầng L3: tích lũy}
+  \ALn[2]{$\mathrm{acc}\gets(\mathrm{first}\ ?\ Y:\mathrm{acc})+\mathrm{term}$;\quad $\alpha\gets\mathrm{cut}$;\quad $\mathrm{first}\gets0$}{Q24, không tràn}
+  \ALn[1]{\kw{until} $\mathrm{last}$}{đúng $\max(1,t)$ token}
+  \ALn[1]{\kw{return} $(\mathrm{acc},s,b,\iota,\alpha)$}{lane giữ tích tới khi hợp nhất}
+  \ALn{\kw{end procedure}}{}
+\end{reportpseudocode}
+
+\paragraph{L1: sinh token mà không dùng bộ dịch thùng.} \texttt{mul\_iter\_core} gốc
+giữ một register thang \texttt{scale\_q}, dịch \texttt{fx} bằng bộ dịch thùng 5 tầng
+\texttt{dyn\_left\_shifter\_fixed5} và dùng phép $x\land(x-1)$ để loại bit đã xử lý; ở lần thử
+đầu của wrapper multi-lane, đường L1 này dài $5{,}24$\,ns, vượt budget $4{,}9$\,ns. Bản \texttt{\_mo} giữ nguyên \texttt{fx\_q} tại chỗ và mỗi chu kỳ
+xóa bit 1 \emph{cao nhất}:
+\begin{equation}
+  fx'_i = fx_i\land\bigvee_{j>i}fx_j,\qquad i=0,\dots,11,
+  \label{eq:mo-prefixor}
+\end{equation}
+tức bit $i$ chỉ còn lại nếu phía trên nó còn một bit 1 khác. Phép OR tiền tố được chia
+thành nhóm cao \texttt{hi6\_any}$=\bigvee fx[11{:}6]$ và nhóm giữa
+\texttt{mid\_any}$=\bigvee fx[5{:}1]$ để mỗi bit ra còn một hoặc hai LUT. Song song, bộ
+CLZ 12 bit trực tiếp chia \texttt{fx\_q} thành ba nhóm 4 bit, chọn nhóm khác 0 đầu tiên và
+vị trí trong nhóm, cho \texttt{clz[3:0]}$\in[0,11]$; bit 1 cao nhất có trọng số
+$2^{-(\mathrm{clz}+1)}$. Hai phép tính này độc lập nhau, nên L1 không còn phụ thuộc nối
+tiếp ``tìm bit rồi xóa bit''.
+
+Bộ đếm lùi \texttt{rem\_q} (nạp \texttt{cfg\_n} khi phát) thay cho so sánh số vòng đã
+chạy với $n$. Các cờ của token được tính từ \texttt{fx\_q} và \texttt{rem\_q} hiện tại:
+\texttt{is\_init} khi \texttt{fx\_q}$=0$ hoặc \texttt{rem\_q}$=0$ (token chỉ nạp $Y$);
+\texttt{is\_last} khi còn nhiều nhất một bit 1 hoặc \texttt{rem\_q}$\le1$; và
+\texttt{t1\_cut\_d} khi vòng cuối bỏ lại bit 1 chưa xử lý, tức nguồn của cờ
+\texttt{approx\_cut}. Phép kiểm ``nhiều nhất một bit 1'' cũng được chia đôi:
+$(fx[11{:}6]=0\land\mathrm{popcount}(fx[5{:}0])\le1)\lor
+(fx[5{:}0]=0\land\mathrm{popcount}(fx[11{:}6])\le1)$, mỗi vế dùng phép kiểm
+$v\land(v-1)=0$ trên 6 bit. Khi phát, mỗi chu kỳ L1 đẩy ra một token
+$\{\texttt{first},\texttt{last},\texttt{init},\texttt{clz},\texttt{cut}\}$ cho tới token
+cuối, nên một transaction tạo đúng $\max(1,t)$ token. Khi token chỉ khởi tạo,
+giá trị CLZ không ảnh hưởng đến số hạng vì nhánh \texttt{init} chọn 0 ở L2.
+
+\input{chapters/datapath/mo_lane}
+
+\paragraph{L2: dịch số hạng trong hai mức.} Số hạng của token là
+$Y\cdot2^{-(\mathrm{clz}+1)}$ trên lưới Q24. Mức 1 dùng \texttt{clz[1:0]} chọn dịch
+$0..3$ bit tạo \texttt{y\_s1[15:0]}; mức 2 dùng \texttt{clz[3:2]} chọn dịch $0/4/8$ bit
+thành \texttt{term[23:0]}. Token \texttt{init} cho số hạng 0. Hai bit cao
+\texttt{[25:24]} của số hạng luôn bằng 0 nên chỉ 24 FF được chốt (\texttt{t2\_term}).
+Ở Hình~\ref{fig:mo-sbm-shift}, ba bit 0 ghép sau Y trước MUX đầu và tám bit 0 của
+nhánh dịch thô theo mức 0 đưa số hạng vào đúng trọng số Q24. Nhánh
+\texttt{y\_base} lấy trực tiếp từ \texttt{y\_q} để L3 chọn giá trị khởi đầu cho
+token đầu. Tại biên L2/L3, \texttt{t1\_valid} cho phép chốt \texttt{t2\_term}
+cùng các bit \texttt{first}, \texttt{last} và \texttt{cut} của cùng token.
+
+\modatapath{sbm-shift}{fig:mo-sbm-shift}{Datapath SBM Shift ở L2 với hai mức MUX định vị số hạng
+Q24 và đường cơ sở \texttt{y\_base}.}
+
+\paragraph{L3: tích lũy.} \texttt{sbm\_accum\_comb} (dùng lại nguyên trạng) cộng 26 bit
+không dấu: token đầu cộng số hạng với $\{0,Y,0^{12}\}=Y$ trên Q24, các token sau cộng vào
+\texttt{acc\_q}. Vì $\widehat P<4$ nên tổng không bao giờ tràn bit 26; nếu tràn,
+\texttt{carry\_error} bật \texttt{state\_error} và assertion dừng mô phỏng. \texttt{done\_q}
+lên một chu kỳ sau token cuối ở L3. Tổng thời gian một lane bận cho một transaction là
+$\max(1,t)+3$ chu kỳ tính đến \texttt{core\_done}, cộng thời gian chờ tới lượt hợp nhất.
+MUX ở Hình~\ref{fig:mo-sbm-accum} chọn \texttt{y\_base} khi \texttt{t2\_first}$=1$
+và chọn đường hồi tiếp \texttt{acc\_q} cho các token sau. Bộ cộng mở rộng lên 27 bit
+để tách bit nhớ. Khi \texttt{t2\_valid}$=1$, 26 bit thấp cập nhật \texttt{acc\_q},
+còn bit 26 nếu bật sẽ báo \texttt{state\_error}. Cờ \texttt{t2\_cut} được chốt
+cùng lần cập nhật đó để đi theo kết quả tích.
+
+\modatapath[.58\textheight]{sbm-accum}{fig:mo-sbm-accum}{Datapath SBM Accum ở L3 với mạch chọn cơ sở,
+bộ cộng và đường hồi tiếp \texttt{acc\_q}.}
+
+\paragraph{Điều khiển và reset.} \texttt{launch\_ready}$=\lnot$\texttt{busy\_q}.
+\texttt{busy\_q} được đặt khi phát và chỉ xóa bởi \texttt{release\_result}, nối với
+\texttt{lane\_pop[l]}. Như vậy lane giữ nguyên \texttt{acc\_q}, \texttt{sf\_o},
+\texttt{sign\_o}, \texttt{approx\_cut} cho tới khi tích đã được chép vào
+\texttt{merge\_reg}, và không cần register giữ tích riêng. Mỗi lane có bộ đồng bộ reset
+hai tầng cục bộ; reset bất đồng bộ chỉ đặt trên \texttt{busy\_q}, \texttt{emitting\_q},
+\texttt{t1\_valid}, \texttt{t2\_valid}, \texttt{done\_q}. Kết quả là $113$ FF và
+$101\text{--}161$ LUT mỗi lane, so với $120$ FF và $235$ LUT của multiplier gốc.
+
+\section{Cấp phát vòng tròn và hợp nhất đúng thứ tự}
+\label{sec:mo-dispatch}
+
+\paragraph{Cấp phát.} Với \texttt{LANES}$>1$, khối \texttt{g\_multi} giữ con trỏ ghi
+\texttt{wr\_ptr\_q} và bản one-hot \texttt{wr\_oh\_q}. Một transaction ở \texttt{ops\_reg}
+được phát vào lane $l$ khi
+\begin{equation}
+  \texttt{lane\_launch}[l]=\texttt{ops\_valid\_q}\land\texttt{wr\_oh\_q}[l]\land
+  \texttt{core\_ready}[l],
+\end{equation}
+và cả hai con trỏ cùng quay vòng sang lane kế tiếp. Ngữ cảnh $C$ (dấu, Zero, $sf$,
+fraction 26) và cờ $Z$/$N$ của tích được chép vào register riêng của lane đó tại cạnh
+phát. Nhờ \texttt{wr\_oh\_q} đã chốt, mỗi \texttt{lane\_launch}[$l$] là AND của ba tín
+hiệu register, không cần decoder con trỏ.
+
+\paragraph{Giữ tích.} Khi \texttt{core\_done}[$l$] lên, \texttt{hold\_valid\_q}[$l$]
+được đặt nếu tích chưa được lấy ngay trong chu kỳ đó. Điều kiện ``tích của lane $l$ sẵn
+sàng'' là \texttt{lane\_done\_vld}[$l$]$=$\texttt{core\_done}[$l$]$\lor$
+\texttt{hold\_valid\_q}[$l$], tức tích có thể đi thẳng sang \texttt{merge\_reg} ngay chu
+kỳ \texttt{core\_done} mà không tốn một tầng giữ. Mỗi lane chỉ cần 1 FF trạng thái; dữ
+liệu vẫn nằm trong \texttt{acc\_q} của lane.
+
+\paragraph{Hợp nhất.} Con trỏ đọc \texttt{rd\_ptr\_q} và bản one-hot
+\texttt{rd\_oh\_q} chọn lane đến lượt:
+\begin{equation}
+  \texttt{merge\_in\_valid}=\texttt{lane\_done\_vld}[\texttt{rd\_ptr\_q}],\qquad
+  \texttt{lane\_pop}[l]=\texttt{merge\_fire}\land\texttt{rd\_oh\_q}[l].
+\end{equation}
+Khi \texttt{merge\_reg} nhận (\texttt{merge\_fire}), \texttt{lane\_pop}[$l$] xóa
+\texttt{hold\_valid\_q}[$l$], xóa \texttt{busy\_q} của lane và đẩy \texttt{rd\_ptr\_q}
+sang lane sau.
+Hình~\ref{fig:mo-dispatch} minh họa trường hợp lane sau xong trước lane trước;
+Thuật toán~\ref{alg:mo-dispatch} gom cấp phát, giữ tích, hợp nhất và chuẩn hóa
+(Mục~\ref{sec:mo-merge}) của khối \texttt{g\_multi} thành một chu kỳ điều khiển.
+
+\begin{reportpseudocode}{alg:mo-dispatch}{Cấp phát vòng tròn và hợp nhất đúng thứ tự, \texttt{LANES}$=L>1$ (\texttt{mac\_f\_mo\_wrapper}).}
+  {transaction ở \texttt{ops\_reg} gồm $(X,Y,n,s,b,\iota)$, cờ tích $Z_P$, $N_P$ và ngữ cảnh $C=(s_C,z_C,sf_C,f_C)$}
+  {toán hạng adder $A$ (tích đã chuẩn hóa), $B$ ($=C$ cùng transaction), cờ $\mathrm{fl}_{lo}$}
+  \ALn{\kw{procedure} \fn{Dispatch}}{thực hiện mỗi chu kỳ}
+  \ALs[1]{Phát theo con trỏ ghi $\mathrm{wr}$}
+  \ALn[1]{\kw{if} có transaction \kw{and} $\lnot\mathrm{busy}[\mathrm{wr}]$ \kw{then}}{chỉ đọc register}
+  \ALn[2]{\fn{LaneMul} trên lane $\mathrm{wr}$ với $(X,Y,n,s,b,\iota)$}{Thuật toán~\ref{alg:mo-lane}}
+  \ALn[2]{$\mathrm{ctx}[\mathrm{wr}]\gets(Z_P,N_P,C)$}{ngữ cảnh đi theo lane}
+  \ALn[2]{$\mathrm{wr}\gets(\mathrm{wr}+1)\bmod L$}{$g_k$ vào lane $k\bmod L$}
+  \ALn[1]{\kw{end if}}{}
+  \ALs[1]{Giữ tích}
+  \ALn[1]{$\mathrm{dv}[l]\gets\mathrm{done}[l]\lor\mathrm{hold}[l]$ \ \kw{for all} $l$}{1 FF giữ mỗi lane}
+  \ALs[1]{Hợp nhất theo con trỏ đọc $\mathrm{rd}$}
+  \ALn[1]{\kw{if} $\mathrm{dv}[\mathrm{rd}]$ \kw{and} \texttt{merge\_reg} trống \kw{then}}{chỉ xét lane đến lượt}
+  \ALn[2]{$(\mathrm{acc},s_P,sf_P,\iota,\alpha,\mathrm{ctx})\gets\mathrm{lane}[\mathrm{rd}]$}{MUX $L{:}1$}
+  \ALn[2]{\kw{if} $\mathrm{acc}[25]$ \kw{then} $(sf_A,f_A)\gets\bigl(sf_P+1,\ \mathrm{acc}[24{:}0]\,\|\,0\bigr)$}{chuẩn hóa \eqref{eq:mo-norm}}
+  \ALn[2]{\kw{else} $(sf_A,f_A)\gets\bigl(sf_P,\ \mathrm{acc}[23{:}0]\,\|\,00\bigr)$}{không mất bit}
+  \ALn[2]{$\mathrm{fl}_{lo}\gets(Z_P\lor N_P)\ ?\ 00:(\iota\lor\alpha,\ \alpha)$}{inexact, approx\_cut}
+  \ALn[2]{$A\gets(s_P,Z_P,N_P,sf_A,f_A)$;\quad $B\gets C$}{$\eta_C$ đã gộp vào $N_P$\kern-.153em}
+  \ALn[2]{$\mathrm{busy}[\mathrm{rd}]\gets0$;\quad $\mathrm{rd}\gets(\mathrm{rd}+1)\bmod L$}{giải phóng lane}
+  \ALn[1]{\kw{end if}}{}
+  \ALn{\kw{end procedure}}{}
+\end{reportpseudocode}
+
+\input{chapters/datapath/mo_dispatch}
+
+\paragraph{Bảo toàn thứ tự.} Gọi $g_0,g_1,\dots$ là các transaction theo thứ tự nhận.
+Parser và \texttt{ops\_reg} là các tầng FIFO một khe nên giữ thứ tự; vì
+\texttt{wr\_ptr\_q} tăng đúng một mỗi lần phát, $g_k$ được phát vào lane
+$k \bmod L$ với $L=$\texttt{LANES}. Một lane chỉ nhận transaction mới khi \texttt{busy\_q}
+đã xóa, tức khi transaction trước của nó đã được hợp nhất; vậy trên lane $l$, $g_l$,
+$g_{l+L}$, $g_{l+2L},\dots$ được hợp nhất đúng thứ tự đó. \texttt{rd\_ptr\_q} cũng tăng
+đúng một mỗi lần hợp nhất, nên lần hợp nhất thứ $k$ lấy từ lane $k\bmod L$, và đó là transaction
+ có chỉ số nhỏ nhất chưa hợp nhất trên lane này, tức $g_k$. Adder và packer
+là pipeline co giãn không đổi thứ tự. Do đó kết quả ra đúng thứ tự nhận mà không cần bộ
+đệm sắp xếp lại hay thẻ transaction. Các assertion H1 (không phát vào lane đang giữ tích,
+lane đang giữ thì \texttt{core\_ready}$=0$) và H6 (không ghi đè \texttt{hold\_valid\_q})
+kiểm hai giả thiết của lập luận này trong mọi mô phỏng.
+
+\paragraph{Dung lượng.} Số transaction đang bay tối đa là $2$ (Parser) $+1$
+(\texttt{ops\_reg}) $+L$ (lane) $+1$ (\texttt{merge\_reg}) $+6$ (adder) $+3$ (khe
+chính, khe phụ và P2 của packer) $=L+13$. Assertion trên bộ đếm
+\texttt{in\_flight\_q} kiểm cận này.
+
+\paragraph{Đánh đổi của vòng tròn chặt.} Vì cấp phát theo vòng tròn cố định, một transaction
+ ở \texttt{ops\_reg} phải chờ đúng lane mà con trỏ chỉ tới, kể cả khi lane khác đang
+rảnh (G4 trong Hình~\ref{fig:mo-dispatch}). Đây là cái giá của việc bảo toàn thứ tự
+không cần thẻ. Ảnh hưởng nhỏ khi các transaction có số vòng gần nhau; bài kiểm T5 cố ý xen
+$n=0$ và $n=12$ để ép trường hợp xấu nhất này và vẫn cho kết quả đúng. Trên luồng tải đầy
+$n=12$, \texttt{mo4} đạt $0{,}4147$ transaction/chu kỳ, gấp $7{,}48\times$ reference core
+(Chương~\ref{ch:measurements}).
+
+Ngay cả với \texttt{LANES}$=1$, \texttt{mo1} đạt $0{,}1107$ transaction/chu kỳ, gấp
+khoảng $2\times$ \texttt{MAC-F}. Nguyên nhân là multiplier lane được giải phóng ngay khi tích
+vào \texttt{merge\_reg}, còn \texttt{MAC-F} giữ multiplier tới khi kết quả rời packer;
+transaction sau của \texttt{mo1} vì vậy đã bắt đầu nhân trong lúc transaction trước còn ở adder
+ và packer.
+
+\section{Chuẩn hóa tích dùng chung và \texttt{merge\_reg}}
+\label{sec:mo-merge}
+
+\texttt{acc} 26 bit Q24 của lane đến lượt có giá trị trong $[1,4)$. Bộ chuẩn hóa dùng
+chung chỉ cần xét \texttt{acc[25]}:
+\begin{equation}
+  (sf,\ \mathrm{frac}_{26}) =
+  \begin{cases}
+    (sf_{\mathrm{core}}+1,\ \texttt{acc}[24{:}0]\ll1) & \texttt{acc}[25]=1,\\
+    (sf_{\mathrm{core}},\ \texttt{acc}[23{:}0]\ll2) & \texttt{acc}[25]=0,
+  \end{cases}
+  \label{eq:mo-norm}
+\end{equation}
+không mất bit nào của tích, như bộ chuyển tiếp tích của \texttt{MAC-F}. Phép cộng
+$sf+$\texttt{acc[25]} được viết thành cộng với một bit để dùng chuỗi CARRY4.
+Cờ thấp của tích là $\{\texttt{inexact},\texttt{approx\_cut}\}=
+\{\texttt{input\_cut}\lor\texttt{approx\_cut},\ \texttt{approx\_cut}\}$, bị xóa khi tích
+là Zero hoặc NaR. Ở reference core, bộ chuẩn hóa nằm giữa multiplier và S1 của adder; ở
+\texttt{mo4}, phía trước nó còn MUX 4:1 theo \texttt{rd\_ptr\_q}, nên toàn bộ được chốt
+vào \texttt{merge\_reg}: toán hạng A là tích đã chuẩn hóa, toán hạng B là ngữ cảnh $C$
+của cùng lane. \texttt{merge\_reg} là một tầng co giãn
+(\texttt{merge\_ready}$=\lnot$\texttt{merge\_valid\_q}$\lor$\texttt{add\_ready}), chỉ
+\texttt{merge\_valid\_q} có reset. Với \texttt{LANES}$=1$, MUX biến mất nhưng
+\texttt{merge\_reg} vẫn được giữ để mọi cấu hình có cùng độ sâu pipeline.

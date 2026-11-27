@@ -1,0 +1,144 @@
+\section{Parser dùng chung và pipeline \texttt{cfg\_n} đồng bộ}
+\label{sec:mo-parser}
+
+\paragraph{Giải mã.} Ba bản \texttt{posit\_parser\_mul\_mo} giữ nguyên thuật toán hai
+tầng của reference core (Phụ lục~\ref{ch:design}); phiên bản \texttt{\_mo}
+được trình bày ở Thuật toán~\ref{alg:mo-parser}. P1 lấy độ lớn bù hai, phát hiện
+Zero/NaR, đánh dấu biên regime bằng $m[29{:}0]\oplus m[30{:}1]$ và đếm số bit dẫn đầu
+bằng \texttt{posit\_parser\_f\_regime\_lod}; kết quả chốt vào \texttt{p1\_cnt\_q} và
+\texttt{p1\_payload\_seed\_q[28:0]}. P2 dịch trái payload bằng \texttt{dyn\_left\_shifter},
+ghép $sf=8k+e$ và tách fraction 26 bit thành lát cao 12 bit và lát thấp 14 bit.
+Đường A/B dùng lát cao cho multiplier; đường C ghép cả hai lát thành fraction 26 bit nên
+nhánh cộng $C$ giữ đủ độ rộng fraction nội bộ của bộ cộng.
+
+Hình~\ref{fig:mo-parser} tách rõ hai đường từ độ lớn $m$. Vectơ chuyển tiếp
+$\{m[29{:}0]\oplus m[30{:}1],1\}$ đi vào LOD, còn $r=m[30]$ và seed $m[28{:}0]$
+được chốt cùng kết quả đếm. Bit $1$ ở cuối bảo đảm LOD có điểm dừng khi regime kéo
+dài hết từ mã. Ở P2, kết quả đếm đi tới cả bộ dịch payload và nhánh tính $k$.
+Hai cờ Zero/NaR chọn giá trị 0 cho trường $k$ của các mã đặc biệt, trong khi
+$e$ và hai lát fraction được lấy từ payload sau dịch.
+
+\modatapath[.90\textheight][!htbp]{parser}{fig:mo-parser}{Datapath Parser hai tầng với mạch dò regime, tách trường và tính
+\texttt{tail\_cut} song song với dịch payload.}
+
+\paragraph{\texttt{tail\_cut} song song.} Ở reference core, cờ cắt đuôi
+$\mathrm{cut}=(f_L\neq0)$ được tính \emph{sau} bộ dịch P2, nên nối tiếp với đường dài
+nhất của tầng. Bản \texttt{\_mo} tính cùng giá trị trực tiếp từ đầu vào của P2. Bit $k$
+($0\le k\le13$) của \texttt{p1\_payload\_seed\_q} rơi vào lát thấp $f_L$ sau phép dịch
+trái \texttt{p1\_cnt\_q} bit khi và chỉ khi $k+\texttt{p1\_cnt\_q}\le13$, do đó
+\begin{equation}
+  \mathrm{cut}=\bigvee_{k=0}^{13}\Bigl(\texttt{p1\_payload\_seed\_q}[k]\land
+  \bigl(\texttt{p1\_cnt\_q}\le 13-k\bigr)\Bigr).
+  \label{eq:mo-tailcut}
+\end{equation}
+Mỗi so sánh với hằng là một LUT nhỏ chạy song song với bộ dịch, rồi OR 14 bit.
+Wrapper dùng cờ này từ A/B để báo \texttt{inexact} do bỏ lát thấp khi nhân. Với C,
+lát thấp đi cùng lát cao vào bộ cộng và tiếp tục tham gia phép tính.
+Thuật toán~\ref{alg:mo-parser} tóm tắt bản \texttt{posit\_parser\_mul\_mo}; dòng~\ref{ln:parser-cut}
+là phương trình~\eqref{eq:mo-tailcut}, chạy song song với bộ dịch ở dòng~\ref{ln:parser-shift}.
+
+\paragraph{Quy ước trong các thuật toán.} Các Thuật toán~\ref{alg:mo-parser}--\ref{alg:mo-pack}
+viết theo dạng mã giả, mỗi dòng một phép gán. Dòng in nghiêng bắt đầu bằng $\triangleright$
+đánh dấu một tầng pipeline; các giá trị tính trong tầng được chốt vào register ở cuối tầng.
+Ở các tầng co giãn một khe, $\mathrm{ready}_k=\lnot\mathrm{valid}_k\lor
+\mathrm{ready}_{k+1}$ và bit \texttt{valid} đi cùng giao dịch. Hình~\ref{fig:mo-parser}
+ghi các chân nạp dữ liệu \texttt{p1\_ready} và \texttt{p2\_ready}. Các tầng S1a--S4
+của bộ cộng còn kiểm tra \texttt{valid} từ phía trước khi nạp dữ liệu. Phần điều
+khiển token của lane, đệm hai khe của packer và reset được mô tả ở các mục tương ứng.
+Tên biến trong thuật toán biểu thị ý nghĩa toán học, còn phần giải thích nêu tên
+tín hiệu RTL tương ứng.
+
+\begin{reportpseudocode}{alg:mo-parser}{Giải mã Posit(32,3) hai tầng với cờ cắt đuôi tính song song (\texttt{posit\_parser\_mul\_mo}).}
+  {từ mã $p[31{:}0]$}
+  {dấu $s$, cờ $z$ (Zero), $\eta$ (NaR), thang $sf$, hai lát fraction $f_H[11{:}0]$, $f_L[13{:}0]$, cờ $\mathrm{cut}$}
+  \ALn{\kw{procedure} \fn{Decode}$(p)$}{}
+  \ALs[1]{Tầng P1: dấu, ngoại lệ, độ dài regime}
+  \ALn[1]{$s\gets p[31]$;\quad $u\gets(p[30{:}0]=0)$}{}
+  \ALn[1]{$z\gets\lnot s\land u$;\quad $\eta\gets s\land u$}{Zero và NaR}
+  \ALn[1]{$m\gets\bigl(p\oplus s^{32}\bigr)+s$}{trị tuyệt đối bù hai}
+  \ALn[1]{$r\gets m[30]$;\quad $v\gets m[28{:}0]$}{bit regime đầu, payload}
+  \ALn[1]{$c\gets\fn{Lod}_{31}\bigl((m[29{:}0]\oplus m[30{:}1])\,\|\,1\bigr)$}{số bit đứng trước chuyển tiếp, $c\le30$}
+  \ALs[1]{Tầng P2: tách mũ và fraction}
+  \ALn[1]{$w\gets v\ll c$\label{ln:parser-shift}}{bỏ regime và bit kết thúc}
+  \ALn[1]{$e\gets w[28{:}26]$;\quad $k\gets r\ ?\ c:-c-1$}{XNOR và mở rộng dấu}
+  \ALn[1]{$k\gets(z\lor\eta)\ ?\ 0:k$;\quad $sf\gets8k+e$}{ghép bit $\{k,e\}$}
+  \ALn[1]{$f_H\gets w[25{:}14]$;\quad $f_L\gets w[13{:}0]$}{lát cho multiplier / nhánh $C$\kern-.072em}
+  \ALn[1]{$\mathrm{cut}\gets\bigvee_{j=0}^{13}\bigl(v[j]\land(c\le13-j)\bigr)$\label{ln:parser-cut}}{$=(f_L\ne0)$, song song dòng~\ref{ln:parser-shift}}
+  \ALn[1]{\kw{return} $(s,z,\eta,sf,f_H,f_L,\mathrm{cut})$}{}
+  \ALn{\kw{end procedure}}{}
+\end{reportpseudocode}
+
+\paragraph{Nhận transaction và \texttt{cfg\_n}.} Wrapper đẩy \texttt{pair\_accept}
+$=$\texttt{in\_valid}$\land$\texttt{in\_ready} vào cả ba Parser cùng lúc và mọi Parser
+nhận chung \texttt{out\_ready}$=$\texttt{ops\_ready}. Vì cùng tín hiệu điều khiển, ba
+Parser luôn cùng trạng thái (assertion H3 kiểm \texttt{ready\_a}$=$\texttt{ready\_b}
+$=$\texttt{ready\_c} và tương tự cho \texttt{valid}), nên \texttt{in\_ready} chỉ cần
+đọc \texttt{ready\_a}. Reference core dùng FIFO cho cấu hình; bản \texttt{\_mo} thay
+bằng hai register \texttt{cfg\_n\_p1\_q}, \texttt{cfg\_n\_p2\_q} đi song song với P1/P2,
+có cùng điều kiện cho phép (\texttt{cfg\_p1\_ready}, \texttt{cfg\_p2\_ready}) như Parser.
+Assertion H2 kiểm \texttt{cfg\_p1\_ready}$=$\texttt{ready\_a} và
+\texttt{cfg\_p2\_valid\_q}$=$\texttt{valid\_a} ở mọi chu kỳ. Cách này chỉ tốn 10 FF và
+không có logic con trỏ.
+
+Cấu hình không hợp lệ ($n\ge13$) làm \texttt{in\_ready}$=0$ ngay trong chu kỳ đó nên
+transaction không được nhận và không có kết quả thay thế. Cổng ra
+\[
+  \texttt{in\_ready} = \texttt{rst\_n} \land \texttt{meta\_sync2} \land \texttt{ready\_a} \land (\texttt{cfg\_n}\le12)
+\]
+là hàm tổ hợp; số đo cho thấy đoạn găng của nó là \texttt{ready\_a} (đi từ register
+\texttt{busy\_q}/\texttt{wr\_ptr\_q}), không phải hai đầu vào \texttt{rst\_n}, \texttt{cfg\_n}
+(Mục~\ref{sec:mo-ctrl}).
+
+\section{Chọn toán hạng \texttt{ops\_sel\_mo} và tầng \texttt{ops\_reg}}
+\label{sec:mo-ops}
+
+\paragraph{Min-popcount trong bốn mức LUT.} OPS1 chọn làm X (thừa số đi vào bộ đếm
+vòng) toán hạng có ít bit 1 hơn trong 12 bit fraction, hòa thì chọn A. Cách hiện thực
+trực tiếp cần hai bộ đếm 12 bit và một bộ so sánh 4 bit, tức một chuỗi cộng nối tiếp.
+\texttt{ops\_sel\_mo} chia mỗi fraction thành hai lát 6 bit và chỉ tính \emph{dấu} của
+hiệu:
+\begin{enumerate}
+  \item Mức 1: bốn bộ đếm 6 bit độc lập \texttt{da\_lo}, \texttt{da\_hi}, \texttt{db\_lo},
+        \texttt{db\_hi} $\in[0,6]$, mỗi bit ra là một LUT6.
+  \item Mức 2: hai hiệu có dấu 4 bit $d_{lo}=\texttt{db\_lo}-\texttt{da\_lo}$ và
+        $d_{hi}=\texttt{db\_hi}-\texttt{da\_hi}$, mỗi bit ra phụ thuộc đúng 6 bit vào.
+  \item Mức 3: bit nhớ $c_3$ của phép cộng hai trường 3 bit thấp
+        $d_{lo}[2{:}0]+d_{hi}[2{:}0]$.
+  \item Mức 4: $\texttt{choose\_b}=(d_{lo}[3]\land d_{hi}[3])\lor
+        \bigl((d_{lo}[3]\oplus d_{hi}[3])\land\lnot c_3\bigr)$, gộp chung một LUT6 với
+        MUX chọn và bypass cho từng bit ra \texttt{x\_disp}, \texttt{y\_disp}.
+\end{enumerate}
+\texttt{choose\_b}$=1$ đúng khi $d_{lo}+d_{hi}<0$, tức
+$\mathrm{popcount}(B)<\mathrm{popcount}(A)$. Đồ án kiểm vét cạn biểu thức mức 4 trên
+toàn bộ $2^{24}=16.777.216$ cặp fraction 12 bit bằng một mô hình Python mô phỏng đúng
+độ rộng bit của RTL: $0$ sai lệch so với phép so sánh popcount đầy đủ, trong đó
+$2.704.156$ cặp hòa đều chọn A. Ngoài ra, mọi transaction differential verification của
+Chương~\ref{ch:evaluation} đều so với \texttt{ops\_sel\_comb} gốc qua kết quả cuối.
+
+Đầu ra gồm \texttt{x\_disp[11:0]} (không hidden), \texttt{y\_disp[12:0]} (có hidden
+bit), dấu $s_A\oplus s_B$ và $sf_A+sf_B$. Khi \texttt{bypass}$=Z_A\lor Z_B\lor N_A\lor
+N_B\lor N_C$, mọi đầu ra bằng 0: multiplier vẫn chạy một token khởi tạo với $Y=0$ và cờ
+$Z$/$N$ đi cùng ngữ cảnh để adder xử lý ngoại lệ. NaR của $C$ được gộp vào
+\texttt{ops\_nar\_q} ngay ở đây, nhờ vậy cổng \texttt{b\_is\_nar} của adder nối cứng 0
+và ngữ cảnh $C$ mỗi lane không cần bit NaR riêng.
+
+Trong Hình~\ref{fig:mo-ops}, \texttt{choose\_b} điều khiển đồng thời hai MUX.
+Khi \texttt{choose\_b}$=0$, X lấy fraction của A và Y lấy fraction của B. Khi
+\texttt{choose\_b}$=1$, hai toán hạng đổi vai. Bit 1 ẩn được nối vào Y sau MUX,
+còn X giữ nguyên 12 bit fraction để khởi tạo \texttt{fx\_q}. Các cổng AND ở ngõ
+ra dùng chung $\lnot$\texttt{bypass} để chặn cả hai toán hạng, dấu và thang tích.
+
+\modatapath{ops}{fig:mo-ops}{Datapath OPS1 với mạch so sánh popcount, chọn vai X/Y và xử lý bypass.}
+
+\paragraph{\texttt{ops\_reg}.} Ở reference core, OPS là tổ hợp nằm giữa register P2
+của Parser và register L0 của multiplier. Với bốn lane, cùng các dây \texttt{x\_disp},
+\texttt{y\_disp} phải tới bốn bộ register L0, nên quạt ra cộng với bốn mức LUT làm đường
+này dài khoảng $5{,}28$\,ns ở bản thử đầu. \texttt{ops\_reg} là một tầng co giãn chốt
+đầu ra OPS cùng $Z$, $N$, \texttt{cut}, \texttt{cfg\_n} và toàn bộ ngữ cảnh $C$
+(dấu, Zero, $sf$:11, fraction 26). Điều kiện nhận
+\texttt{ops\_ready}$=\lnot$\texttt{ops\_valid\_q}$\lor$\texttt{wr\_lane\_free} chỉ phụ
+thuộc register: \texttt{wr\_lane\_free} là \texttt{core\_ready} của lane mà
+\texttt{wr\_ptr\_q} đang chỉ, và \texttt{core\_ready}$=\lnot$\texttt{busy\_q}. FF dữ liệu
+của \texttt{ops\_reg} không có reset; chỉ \texttt{ops\_valid\_q} và
+\texttt{ops\_cfg\_n\_q} được reset (\texttt{ops\_cfg\_n\_q} về 12 để assertion
+\texttt{ops\_cfg\_n\_q}$\le12$ luôn đúng).

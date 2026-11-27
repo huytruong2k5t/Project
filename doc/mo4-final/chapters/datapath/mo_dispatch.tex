@@ -1,0 +1,27 @@
+\rtlfig{Ví dụ minh họa cấp phát vòng tròn và hợp nhất đúng thứ tự ở \sig{LANES}$=4$. Năm transaction G0--G4 có số vòng nhân $t=12,2,6,1,1$. Thanh xanh là thời gian lane bận tính ($t$ vòng L1, hai tầng L2/L3 và \sig{core\_done}); thanh cam nét đứt là thời gian giữ tích trong \sig{hold\_valid\_q} chờ tới lượt; hình thoi là cạnh \sig{lane\_pop} (hợp nhất vào \sig{merge\_reg}). G1--G3 xong trước G0 nhưng chỉ được lấy ra sau G0. G4 phải chờ lane 0 vì \sig{wr\_ptr\_q} đang chỉ vào lane 0, nên \sig{ops\_ready}$=0$ trong khoảng đó. Số chu kỳ chỉ để minh họa thứ tự, không phải số đo.}{fig:mo-dispatch}{
+% axis (0.62 cm per cycle)
+\draw[dpline] (0,0.35)--(12.4,0.35);
+\foreach \t in {0,2,...,20}{\draw[dpline] (0.62*\t,0.28)--(0.62*\t,0.42); \node[font=\scriptsize\sffamily,text=dpblue] at (0.62*\t,0.62) {\t};}
+\node[side] at (-0.15,0.62) {chu kỳ};
+\foreach \l in {0,1,2,3}{\node[side] at (-0.15,-0.9*\l-0.25) {lane \l};}
+\node[side] at (-0.15,-3.85) {\sig{ops\_ready}};
+\node[side] at (-0.15,-4.6) {vào cộng};
+% busy bars: lane/start/end/label
+\foreach \l/\s/\e/\lab in {0/0/15/{G0, $t=12$},1/1/6/G1,2/2/11/{G2, $t=6$},3/3/7/G3,0/16/20/G4}{
+  \fill[dpff,draw=dpblue,line width=.5pt] (0.62*\s,-0.9*\l-0.05) rectangle (0.62*\e,-0.9*\l-0.45);
+  \node[font=\scriptsize\sffamily\bfseries] at ({0.31*(\s+\e)},-0.9*\l-0.25) {\lab};
+}
+% hold bars: lane/start/end
+\foreach \l/\s/\e in {1/6/16,2/11/17,3/7/18}{
+  \fill[dpnote,draw=dpcopper,densely dashed,line width=.6pt] (0.62*\s,-0.9*\l-0.05) rectangle (0.62*\e,-0.9*\l-0.45);
+}
+\node[font=\scriptsize\sffamily,text=dpcopper] at (0.62*11,-1.15) {giữ tích};
+% pop markers: lane/cycle
+\foreach \l/\c in {0/15,1/16,2/17,3/18}{\node[fill=dpink,inner sep=0pt,minimum size=4.6pt,rotate=45] at (0.62*\c,-0.9*\l-0.25) {};}
+% ops_ready waveform
+\draw[trunk] (0,-3.65)--(0.62*4,-3.65)--(0.62*4,-4.05)--(0.62*16,-4.05)--(0.62*16,-3.65)--(12.4,-3.65);
+\node[tag] at (0.62*10,-3.85) {G4 chờ lane 0 rảnh (\sig{wr\_lane\_free}$=0$)};
+% merge order
+\foreach \g/\c in {0/15,1/16,2/17,3/18}{\node[font=\scriptsize\sffamily\bfseries,draw=dpblue,fill=dpcomb,inner sep=1.5pt,minimum width=5mm] at (0.62*\c+0.31,-4.6) {G\g};}
+\node[tag,anchor=west] at (0,-4.6) {thứ tự vào \sig{posit\_add\_mo}: G0, G1, G2, G3 (bằng thứ tự nhận)};
+}

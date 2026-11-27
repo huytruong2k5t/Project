@@ -1,0 +1,85 @@
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[a4paper,left=28mm,right=24mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Latin Modern Roman}}
+% Bộ đệm font offline chỉ có bản regular của Latin Modern Mono: tạo bản đậm/nghiêng giả.
+\setmonofont[Scale=0.87,
+  BoldFont=lmmono10-regular.otf, BoldFeatures={FakeBold=2.5},
+  ItalicFont=lmmono10-regular.otf, ItalicFeatures={FakeSlant=0.2},
+  BoldItalicFont=lmmono10-regular.otf, BoldItalicFeatures={FakeBold=2.5,FakeSlant=0.2}]{lmmono10-regular.otf}
+\usepackage{amsmath,graphicx,booktabs,array,tabularx,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Đồ án 2 -- Thiết kế lõi IP nhân-tích lũy số Posit xấp xỉ và lặp},pdfauthor={Trương Đào Đan Huy}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\newcounter{reportalgorithm}[chapter]
+\renewcommand{\thereportalgorithm}{\thechapter.\arabic{reportalgorithm}}
+% Mã giả kiểu algorithmicx (Murillo et al.), không cần gói algorithm/algpseudocode.
+% \ALn[thụt]{câu lệnh}{chú thích}: dòng có số; \ALs[thụt]{tên tầng}: dòng đánh dấu tầng.
+\newcounter{algln}
+\renewcommand{\thealgln}{\arabic{algln}}
+\def\theHalgln{\thereportalgorithm.\arabic{algln}}
+\newlength{\algind}\setlength{\algind}{1.2em}
+\newenvironment{reportpseudocode}[4]{%
+  \par\medskip\noindent\begin{minipage}{\linewidth}
+  \small\setlength{\parskip}{0pt}%
+  \hrule height .8pt\smallskip
+  \refstepcounter{reportalgorithm}\label{#1}%
+  \addcontentsline{loa}{figure}{\protect\numberline{\thereportalgorithm}#2}%
+  \textbf{Algorithm \thereportalgorithm}\enspace #2\par
+  \smallskip\hrule\smallskip
+  \setcounter{algln}{0}%
+  \noindent\textbf{Input:} #3\par
+  \noindent\textbf{Output:} #4\par\smallskip
+  \setlength{\parfillskip}{0pt}\setlength{\emergencystretch}{3em}%
+}{%
+  \par\smallskip\hrule height .8pt
+  \end{minipage}\par\medskip
+}
+\newcommand{\ALn}[3][0]{%
+  \refstepcounter{algln}%
+  \par\noindent\hangindent=\dimexpr 2.2em+#1\algind\relax\hangafter=1
+  \makebox[1.6em][r]{\footnotesize\thealgln:}\hspace{.6em}\hspace*{#1\algind}#2%
+  \ifx\relax#3\relax\hfill\null\else\hfill\mbox{\quad$\triangleright$\ #3}\fi\par}
+\newcommand{\ALs}[2][0]{%
+  \par\noindent\hspace*{2.2em}\hspace*{#1\algind}{\itshape$\triangleright$\ #2}\hfill\null\par}
+\newcommand{\kw}[1]{\textbf{#1}}
+\newcommand{\fn}[1]{\textsc{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\makeatletter
+\def\@makechapterhead#1{%
+  \vspace*{20pt}{\parindent\z@\raggedright\normalfont
+    \ifnum\c@secnumdepth>\m@ne
+      \Large\bfseries\@chapapp\space\thechapter\par\nobreak\vskip 12pt
+    \fi
+    \interlinepenalty\@M\huge\bfseries #1\par\nobreak\vskip 22pt}}
+\def\@makeschapterhead#1{%
+  \vspace*{20pt}{\parindent\z@\raggedright\normalfont
+    \interlinepenalty\@M\huge\bfseries #1\par\nobreak\vskip 22pt}}
+\newcommand{\reportcontents}{%
+  \chapter*{\contentsname}
+  \begingroup\small\setlength{\parskip}{0pt}%
+  \let\reporttocspace\addvspace
+  \renewcommand{\addvspace}[1]{\reporttocspace{.5em}}%
+  \@starttoc{toc}
+  \endgroup}
+\newcommand{\reportlists}{%
+  \chapter*{Danh mục hình và bảng}
+  \addcontentsline{toc}{chapter}{Danh mục hình và bảng}
+  \section*{Hình}\@starttoc{lof}
+  \section*{Bảng}\@starttoc{lot}}
+\newenvironment{inlinetable}{%
+  \par\noindent\begin{minipage}{\textwidth}\def\@captype{table}%
+}{\end{minipage}\par}
+\makeatother
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.16}
+

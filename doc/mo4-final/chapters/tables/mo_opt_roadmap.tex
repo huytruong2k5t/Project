@@ -1,0 +1,16 @@
+\begin{engineeringtable}{Lộ trình tối ưu \texttt{mo4} từ 172,4\,MHz lên 200\,MHz (số lịch sử). Các bản trung gian chỉ còn kết quả đo và SHA nguồn, không còn mã nguồn; chỉ bản \texttt{1b4} được khóa. LUT/FF đo sau route ở chính chu kỳ ràng buộc (riêng Mốc 2 ở 10\,ns). Tổ hợp strategy khác nhau giữa các bản nên tỉ lệ đạt chỉ để tham khảo; kết luận 200\,MHz chỉ dựa trên 8 lượt F1 của \texttt{1b4}.}{tab:mo-roadmap}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l r r >{\centering\arraybackslash}p{.10\textwidth} >{\raggedright\arraybackslash}p{.15\textwidth} Y@{}}
+\toprule
+\textbf{Bản (ngày)} & \textbf{LUT} & \textbf{FF} & \textbf{Đạt R2R @5,0\,ns} & \textbf{WNS R2R (ns)} & \textbf{Critical path tiêu biểu (Default)} \\
+\midrule
+Mốc 2 (20/11) & 1.633 & 1.444 & -- & -- & Công bố $172{,}4$\,MHz (8/8 ở $5{,}8$\,ns); \texttt{ops\_reg}, \texttt{merge\_reg}, \texttt{mul\_iter\_core\_mo} đã có \\
+Thử 200\,MHz (20/11) & 1.754 & 1.512 & 0/1 & $-0{,}667$ & \texttt{wr\_ptr\_q} $\to$ \texttt{g\_lane[0]/rem\_q}: giải mã con trỏ vào lane \\
+\texttt{1b} (20/11) & 1.662 & 1.605 & 0/1 & $-0{,}291$ & \texttt{s1b\_shift\_q} $\to$ \texttt{s2\_y\_q}: dịch căn chỉnh S2 \\
+\texttt{1b2} (20/11) & 1.687--1.693 & 1.618 & 3/5 & $-0{,}157$ đến $+0{,}133$ & \texttt{p1\_skid\_valid\_q} $\to$ CE của \texttt{offset\_q}: chuỗi \texttt{ready} từ packer \\
+\texttt{1b3} (21/11) & 1.752--1.772 & 1.636 & 1/9 & $-0{,}355$ đến $+0{,}105$ & \texttt{merge\_b\_sf\_q} $\to$ \texttt{s1a\_clamped\_q}: so sánh thang S1a \\
+\textbf{\texttt{1b4}} (21/11, khóa) & 1.695--1.706 & 1.648 & \textbf{8/8} & $+0{,}001$ đến $+0{,}093$ & 8 cặp đầu--cuối khác nhau, 2--5 logic level \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}

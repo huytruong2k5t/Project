@@ -1,0 +1,21 @@
+\begin{table}[!htbp]
+  \centering
+  \caption{Dynamic power và dynamic energy mỗi MAC đo bằng SAIF từ mô phỏng netlist post-route ($100$\,MHz, cùng tải và cùng luồng vectơ cho cả bốn lõi).}
+  \label{tab:multilane-energy-saif}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}Y r r r r r r@{}}
+    \toprule
+    \textbf{Lõi} & \textbf{$P_{\mathrm{dyn}}$ W1} & \textbf{$P_{\mathrm{dyn}}$ W2} & \textbf{Chu kỳ/transaction} & \textbf{$E_{\mathrm{dyn}}/\mathrm{MAC}$ W1} & \textbf{$E_{\mathrm{dyn}}/\mathrm{MAC}$ W2} & \textbf{So với MAC-F} \\
+    & (mW) & (mW) & (W1 / W2) & (nJ) & (nJ) & (W1 / W2) \\
+    \midrule
+    \texttt{MAC-F} gốc & 4,7 & 4,7 & 18,04 / 16,87 & 0,853 & 0,794 & 1 / 1 \\
+    \texttt{mo1} & 9,0 & 9,5 & 9,04 / 7,87 & 0,818 & 0,748 & 0,959 / 0,942 \\
+    \texttt{mo2} & 14,8 & 15,5 & 4,63 / 4,13 & 0,687 & 0,639 & 0,805 / 0,805 \\
+    \textbf{\texttt{mo4}} & \textbf{24,5} & \textbf{25,0} & 2,41 / 2,22 & \textbf{0,591} & \textbf{0,555} & \textbf{0,693 / 0,700} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \tablenote{Ghi chú: SAIF lấy từ mô phỏng chức năng (\texttt{xsim}) netlist post-route ở $100$\,MHz; mỗi tải gồm $20.000$ transaction bão hòa (W1: $n=12$; W2: $n$ ngẫu nhiên $0\text{..}12$), cùng vectơ cho cả bốn lõi; cửa sổ SAIF tính từ transaction đầu đến đầu ra thứ $20.000$. Mọi lượt có \texttt{Design Nets Matched} $=100\%$, độ tin cậy \texttt{High}; đầu ra của bốn lõi trùng nhau từng bit (cùng SHA-256). $E_{\mathrm{dyn}}/\mathrm{MAC} = P_{\mathrm{dyn}} \times \text{chu kỳ cửa sổ} \times 10\,\text{ns} / 20.000$. Không có SDF nên không tính \textit{glitch}; giới hạn này như nhau cho cả bốn lõi. Phân rã W1 (Clocks / Slice Logic / Signals, mW): \texttt{MAC-F} $2{,}10 / 1{,}36 / 1{,}36$; \texttt{mo4} $6{,}31 / 8{,}57 / 9{,}75$. Các số trong bảng này chỉ so sánh với nhau, không so với số \textit{vectorless} ở Bảng~\ref{tab:fpga-power-throughput}.}
+\end{table}

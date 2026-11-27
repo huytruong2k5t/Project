@@ -1,0 +1,27 @@
+\section{Hướng phát triển}
+
+\begin{enumerate}
+  \item \textbf{Đưa đường \texttt{in\_ready} về miền R2R.} Khoảng cách giữa $200$\,MHz R2R và
+        $142{,}9$\,MHz toàn thiết kế nằm hoàn toàn ở đường ra tổ hợp \texttt{in\_ready}. Đặt
+        một tầng đệm có register (register skid AXI4-Stream hoặc FIFO nhỏ) trước lõi, hoặc
+        đăng ký hóa \texttt{in\_ready} kèm một khe đệm đầu vào, rồi đo lại tần số toàn thiết
+        kế bằng quét 8 strategy.
+  \item \textbf{Tăng biên ở $5{,}0$\,ns.} Biên R2R hiện chỉ $+0{,}001$\,ns ở lượt kém nhất.
+        Sáu trong tám critical path ở $5{,}0$\,ns là đoạn của các chuỗi \texttt{ready} điều khiển
+        (năm đường kết thúc ở chân CE của register Parser, OPS hoặc multiplier lane); chốt \texttt{ready} ở biên
+        Parser--OPS như đã làm ở packer là bước tiếp theo. Cũng có thể bỏ phần phân loại \texttt{offset}$\ge 30$ thừa ở P1/P2 mà phép
+        đo coverage đã chỉ ra.
+  \item \textbf{Mở rộng số lane và bộ điều khiển ứng dụng.} Adder và packer dùng chung
+        nhận được một transaction mỗi chu kỳ, trong khi \texttt{mo4} mới dùng $0{,}41$; cấu
+        hình 6--8 lane đáng thử nếu tài nguyên cho phép. Đồng thời cần một bộ điều khiển tạo
+        đủ $K \ge 9$ chuỗi độc lập (nhiều đầu ra FIR, nhiều nơ-ron) để dùng hết các lane.
+  \item \textbf{Hoàn thiện bằng chứng.} Quét 8 strategy cho \texttt{mo1}, \texttt{mo2};
+        chạy hai chiến dịch lớn đã lập kế hoạch (sai số trên $\ge 520$ triệu mẫu, ghép cặp
+        từng $n$ $0..12$ với $\ge 10^6$ bộ mỗi $n$); mô phỏng netlist có trễ ở góc nhanh; đo
+        SAIF có SDF để tính \textit{glitch}.
+  \item \textbf{Phần cứng thật.} Gắn lõi vào bus AXI4-Stream, triển khai trên bo Artix-7
+        (Basys3 hoặc Arty A7), dựng cầu UART truyền vectơ và so kết quả trực tiếp với golden model.
+  \item \textbf{\texttt{MAC-Quire}.} Chèn một tầng register giữa khối giải mã độ lệch từ và
+        tín hiệu cho phép của bank \texttt{q\_words} để đóng timing trên $100$\,MHz cho ứng
+        dụng cần tích lũy chuỗi rất dài.
+\end{enumerate}

@@ -1,0 +1,488 @@
+\chapter{Đánh giá sai số, throughput và FPGA}
+\label{ch:measurements}
+
+Chương này đánh giá \texttt{mo4} theo bốn trục: sai số số học, throughput và thời gian
+trên bài toán ứng dụng, kết quả FPGA (tài nguyên, tần số, critical path) và năng lượng.
+Cuối chương đặt \texttt{mo4} cạnh \texttt{MAC-F}, IP \texttt{Xilinx FP32}, các công trình
+đã công bố và hai kiến trúc đối chứng \texttt{MAC-NF}, \texttt{MAC-Quire}.
+
+\section{Sai số số học}
+\label{sec:eval-accuracy}
+
+\paragraph{Vì sao dùng lại được số đo của reference core.} Chương~\ref{ch:evaluation} cho
+thấy \texttt{mo4} cho \texttt{d} và \texttt{flags} giống từng bit \texttt{posit\_mac\_f} ở
+\texttt{cfg\_ops}$=1$ trên $2.166.348$ transaction mỗi cấu hình, và chuỗi đầu ra trên
+netlist sau route của bốn lõi \texttt{MAC-F}/\texttt{mo1}/\texttt{mo2}/\texttt{mo4} trùng
+SHA-256. Hai lõi cùng hợp đồng số học (\texttt{FULL\_TERM26/Q24}, nhánh $C$ 26 bit, RNE
+một lần ở Packer), chỉ khác cách điều phối và chia tầng. Vì vậy mọi kết quả \emph{số học}
+đo trên \texttt{MAC-F} ở \texttt{OPS1} là kết quả của \texttt{mo4}. Các phép đo trong mục
+này chạy trên mô hình bit-exact và RTL của \texttt{MAC-F}; riêng FIR và tích vô hướng
+NN được đo lại trực tiếp trên \texttt{mo4} ở Mục~\ref{sec:eval-app} và cho cùng sai số.
+Kết quả \emph{phụ thuộc thời gian} (µs/mẫu, thời gian chuỗi) không dùng lại được và được
+đo lại cho \texttt{mo4} ở Mục~\ref{sec:eval-throughput}.
+
+\subsection{Sai số của riêng iterative multiplier}
+Để đánh giá riêng khối nhân, hệ thống verification đọc giá trị nguyên $M$, dấu, số mũ cơ
+sở, số vòng và hai cờ cắt tại \texttt{core\_done} (trước chuẩn hóa và Packer).
+\texttt{ModelSim} xác nhận 0 sai lệch trên $1.634.048$ transaction qua 13 mức
+$n \in [0,12]$. Mỗi mức $n$ dùng $125.696$ cặp: $100.000$ cặp lấy mẫu đều hữu hạn khác 0,
+$25.600$ cặp phân tầng theo \textit{regime}/dấu, 68 cặp biên chủ đích, 13 cặp
+\texttt{Zero} và 15 cặp \texttt{NaR}; thống kê sai số chỉ tính trên các tích hữu hạn khác 0.
+
+Gọi $P = AB$ là tích chính xác giữ đủ fraction đầu vào, $P_{12}$ là tích chính xác sau
+khi cắt fraction về 12 bit và $\widehat P$ là tích từ RTL. Ba thước đo sau tách ảnh hưởng
+của cắt đầu vào và của giới hạn vòng:
+\[
+E_{\text{tổng}}=100\frac{|\widehat P-P|}{|P|},\qquad
+E_{\text{đầu vào}}=100\frac{|P_{12}-P|}{|P|},\qquad
+E_{\text{vòng}}=100\frac{|\widehat P-P_{12}|}{|P_{12}|}.
+\]
+P95 lấy tại vị trí $\lceil 0{,}95N\rceil$ sau khi sắp xếp tăng dần. Ở $n=12$, tích RTL
+trùng $P_{12}$ trên cả $125.668$ cặp hữu hạn khác 0 ($\widehat P = P_{12}$). Trên
+$100.000$ cặp lấy mẫu đều, P95 và cực đại của $E_{\text{đầu vào}}$ cố định ở
+\textbf{0,0297\%} và \textbf{0,0460\%} qua cả 13 mức $n$.
+
+\input{chapters/tables/prepack_accuracy}
+
+Bảng~\ref{tab:prepack} cho thấy từ $n=8$ lên $n=12$, số chu kỳ trung bình của
+\texttt{MAC-F} gần như không đổi ($18{,}02$ so với $18{,}03$) và P95 đã bão hòa sát
+ngưỡng cắt 12 bit ($0{,}0299\%$ xuống $0{,}0297\%$), nhưng sai số cực đại giảm
+\textbf{3,39 lần} (từ $0{,}156\%$ xuống $0{,}0460\%$) vì không còn mẫu nào còn sót số
+hạng (Bảng~\ref{tab:tail-sensitivity}). Vì vậy \texttt{OPS1/n12} là cấu hình mặc định;
+$n=6$--$8$ phù hợp khi cần chặn trần độ trễ với dữ liệu nhiều bit 1. Với \texttt{mo4},
+$n$ còn quyết định thời gian một multiplier lane bị chiếm, nên ảnh hưởng tới throughput
+(Mục~\ref{sec:eval-throughput}).
+
+\input{figures/prepack_error_curve}
+
+\begin{engineeringtable}{Đuôi phân bố trên nhóm lấy đều, \texttt{OPS1} (3 chữ số có nghĩa).}{tab:tail-sensitivity}
+\begin{tabular}{rrrr}
+\toprule
+$n$ & Cặp còn số hạng & P95 $E_{\text{tổng}}$ (\%) & Max quan sát (\%) \\
+\midrule
+7 & 3.724 & 0,0320 & 0,351 \\
+8 & 554 & 0,0299 & 0,156 \\
+9 & 43 & 0,0297 & 0,0582 \\
+10 & 0 & 0,0297 & 0,0460 \\
+12 & 0 & 0,0297 & 0,0460 \\
+\bottomrule
+\end{tabular}
+\end{engineeringtable}
+
+Nhóm phân tầng theo \textit{regime} ở $n=12$ đạt P95 $0{,}0218\%$, cực đại $0{,}0438\%$ và
+trung bình $2{,}66$ vòng (so với $5{,}03$ vòng ở nhóm lấy đều), phản ánh mật độ bit 1 và độ
+dài fraction khác nhau giữa các dải \textit{regime}. Khác với~\cite{norris2021iterativeposit},
+vốn đo trên kết quả đã đóng gói sau khi chuyển từ IEEE-754, phép đo trước Packer cùng hai
+mốc $P_{12}$ và $P$ tách trực tiếp sai số thuật toán lặp khỏi sai số lượng tử hóa đầu ra.
+
+\subsection{Sai số toàn MAC}
+Tập $A/B$ trên được ghép với ba kiểu toán hạng cộng $C = R(P/2)$, $R(-P/2)$ và $R(-P)$,
+tổng cộng $377.032$ bộ $(A,B,C)$ ở \texttt{OPS1/n12}, đối chiếu với tổng lý tưởng
+$r = P + C$. Bảng~\ref{tab:paired-mac} đặt \texttt{MAC-F} (tức \texttt{mo4}) cạnh
+\texttt{MAC-NF}, kiến trúc làm tròn tích về Posit trước khi cộng.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Sai số tương đối (\%) trên $100.000$ cặp $A/B$ lấy mẫu đều ở \texttt{OPS1/n12}. Cột F áp dụng cho cả \texttt{mo4}.}
+  \label{tab:paired-mac}
+  \begin{tabular}{lrrrr}
+    \toprule
+    $C$ cấp vào & P95 NF & P95 F & Max NF & Max F \\
+    \midrule
+    $R(P/2)$  & 0,0198 & 0,0198 & 0,256 & 0,256 \\
+    $R(-P/2)$ & 0,0595 & 0,0594 & 0,765 & 0,576 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+P95 của hai kiến trúc gần như bằng nhau; ở nhánh trái dấu, việc bỏ làm tròn trung gian
+giảm sai số cực đại từ $0{,}765\%$ xuống $0{,}576\%$. Trên toàn bộ $377.017$ phép thử hữu
+hạn, \texttt{MAC-F} cho sai số nhỏ hơn \texttt{MAC-NF} ở $47.534$ ca, bằng ở $305.545$ ca và
+lớn hơn ở $23.938$ ca. Các ca thua bắt nguồn từ thiên lệch cắt một phía của multiplier
+($\widehat P \le P$ trên $100\%$ mẫu hữu hạn): bước làm tròn trung gian của \texttt{MAC-NF},
+khi làm tròn lên, tình cờ bù một phần thiên lệch đó. Ở nhóm ép triệt tiêu $C=R(-P)$,
+\texttt{MAC-F} tránh được sai lệch kẹp ngưỡng tới $2^{240}$ mà \texttt{MAC-NF} gặp trên
+$12.693$ mẫu lớp \texttt{regular}; phân tích đầy đủ theo khoảng cách mã và $|err|/|P|$ ở
+Phụ lục~\ref{app:ref-eval}.
+
+\subsection{Bài toán ứng dụng}
+\label{sec:app-benchmarks}
+Các mô hình bit-exact được chạy trên bộ lọc thông thấp FIR 32 hệ số ($257$ mẫu, $8.224$
+MAC) và ba kịch bản tích vô hướng 128 chiều ($200$ vectơ mỗi kịch bản), đặt cạnh
+\texttt{FP32}, \texttt{FP16} và \texttt{BF16} (Bảng~\ref{tab:app-benchmarks}).
+
+\input{chapters/tables/app_benchmarks}
+
+\begin{itemize}
+  \item \textbf{FIR và NN.} Ở $n=12$, tỷ lệ \texttt{approx\_cut} bằng 0, FIR đạt
+        $\mathrm{SNR}=72{,}5$\,dB ($\mathrm{RMSE}=1{,}25{\times}10^{-4}$) và NN đạt P95
+        $5{,}66{\times}10^{-4}$. Mức này cao hơn \texttt{FP16} $+10{,}3$\,dB ($62{,}2$\,dB) và
+        \texttt{BF16} $+28{,}4$\,dB ($44{,}1$\,dB); P95 NN thấp hơn $12{,}4\times$ so với
+        \texttt{FP16} và $101\times$ so với \texttt{BF16}, nhưng thấp hơn rõ \texttt{FP32}
+        ($138{,}9$\,dB) vì multiplier chỉ giữ 12 bit fraction. Ba lõi Posit cho cùng SNR/RMSE
+        vì sai số cắt 12 bit chi phối khi $|C| \sim |AB|$.
+  \item \textbf{Dải động rộng (\texttt{DynScale}, $10^{-45}$--$10^{43}$).} \texttt{FP16} và
+        \texttt{BF16} hỏng $200/200$ vectơ, \texttt{FP32} tràn \texttt{Inf} trên $100/200$;
+        mọi lõi \texttt{Posit(32,3)} giữ $200/200$ kết quả hữu hạn, P95 $0{,}869\%$ ở
+        \texttt{MAC-F}.
+  \item \textbf{Triệt tiêu dải rộng (\texttt{Cancel}, $\pm 10^{45} + 10^{-44}$).} Ba định dạng
+        IEEE trả \texttt{NaN}/\texttt{Inf} trên $200/200$; \texttt{MAC-F} giữ kết quả hữu hạn
+        nhưng mất phần dư $10^{-44}$ do làm tròn về 32 bit sau mỗi bước; chỉ
+        \texttt{MAC-Quire} giữ được (P95 $7{,}73{\times}10^{-4}$).
+\end{itemize}
+Hai kịch bản \texttt{DynScale} và \texttt{Cancel} được dựng có chủ đích với biên độ nằm
+ngoài dải \texttt{FP32} ngay từ đầu vào để minh họa dải động $2^{\pm 240}$; chúng không đại
+diện cho dữ liệu DSP hay mạng nơ-ron thông thường. Cột thời gian của
+Bảng~\ref{tab:app-benchmarks} là của các lõi đơn transaction; thời gian của \texttt{mo4}
+ở Bảng~\ref{tab:mo-app}.
+
+\section{Throughput, độ trễ và thời gian trên ứng dụng}
+\label{sec:eval-throughput}
+
+\subsection{Luồng transaction độc lập}
+T9 nạp $100.000$ transaction độc lập liên tục (\texttt{out\_ready}$=1$) và đếm chu kỳ trên
+cả DUT lẫn REF. Bảng~\ref{tab:mo-t9} cho số transaction mỗi chu kỳ và throughput quy đổi
+theo $F_{\max,\mathrm{R2R}}$ đã verify của từng lõi.
+
+\begin{engineeringtable}{Throughput luồng độc lập đo bằng T9 ($100.000$ transaction mỗi tải). Throughput quy đổi theo $F_{\max,\mathrm{R2R}}$ của từng lõi.}{tab:mo-t9}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}Y r r r r r r@{}}
+\toprule
+\textbf{Lõi} & \textbf{$F_{\max,\mathrm{R2R}}$} & \multicolumn{2}{c}{\textbf{$n=12$}} & \multicolumn{2}{c}{\textbf{$n$ ngẫu nhiên $0..12$}} & \textbf{M\,MAC/s} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+& (MHz) & transaction/chu kỳ & so REF & transaction/chu kỳ & so REF & ($n=12$ / ngẫu nhiên) \\
+\midrule
+\texttt{MAC-F} (REF) & 172,4 & 0,0554 & $1\times$ & 0,0593 & $1\times$ & 9,56 / 10,2 \\
+\texttt{mo1} & 185,2 & 0,1107 & $2{,}00\times$ & 0,1270 & $2{,}14\times$ & 20,5 / 23,5 \\
+\texttt{mo2} & 200 & 0,2161 & $3{,}90\times$ & 0,2421 & $4{,}09\times$ & 43,2 / 48,4 \\
+\textbf{\texttt{mo4}} & \textbf{200} & \textbf{0,4147} & \textbf{$7{,}48\times$} & \textbf{0,4513} & \textbf{$7{,}61\times$} & \textbf{82,9 / 90,3} \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+Hai điểm đáng chú ý. Thứ nhất, \texttt{mo1} đã nhanh gấp đôi \texttt{MAC-F} tính theo chu
+kỳ dù chỉ có một multiplier lane: \texttt{MAC-F} giữ \texttt{busy\_q} tới khi kết quả rời cổng ra
+($\approx 18$ chu kỳ), còn \texttt{mo1} giải phóng lane ngay khi tích được hợp nhất vào adder
+ ($\approx 9$ chu kỳ ở $n=12$), phần còn lại chạy chồng trong adder và packer.
+Thứ hai, từ \texttt{mo2} lên \texttt{mo4} số transaction/chu kỳ gần gấp đôi ($0{,}2161 \to
+0{,}4147$), tức với bốn lane ở $n=12$ nút cổ chai vẫn là số multiplier lane. Giới hạn lý thuyết
+của adder và packer dùng chung là 1 transaction/chu kỳ, nên còn chỗ cho nhiều lane hơn.
+Tính theo thời gian, \texttt{mo4} đạt $82{,}9$\,M\,MAC/s ở $n=12$, gấp khoảng $8{,}7$ lần
+\texttt{MAC-F} ($9{,}56$\,M\,MAC/s).
+
+\subsection{Ứng dụng có phụ thuộc dữ liệu}
+\label{sec:eval-app}
+Trong FIR và tích vô hướng, transaction thứ $i+1$ của một đầu ra cần $C_{i+1}=D_i$, tức phải
+chờ kết quả của transaction trước. Một chuỗi duy nhất vì vậy không thể dùng nhiều lane; lợi
+ích chỉ có khi tính xen kẽ $K$ chuỗi độc lập (ví dụ $K$ mẫu đầu ra FIR liên tiếp, hoặc $K$
+nơ-ron). Harness ứng dụng chạy trên \texttt{Verilator} với \texttt{LANES}$=4$, cùng hệ số và
+tín hiệu với Bảng~\ref{tab:app-benchmarks}, phát $K$ chuỗi xen kẽ vòng tròn và so từng kết
+quả với REF \texttt{posit\_mac\_f}. Bảng~\ref{tab:mo-app} cho kết quả; thời gian quy đổi ở
+$5{,}0$\,ns cho \texttt{mo4} và $5{,}8$\,ns ($172{,}41$\,MHz) cho \texttt{MAC-F}.
+
+\begin{engineeringtable}{FIR 32 hệ số ($1.024$ mẫu ra, $32.768$ MAC) và tích vô hướng NN 128 chiều ($200$ vectơ, $25.600$ MAC) trên \texttt{mo4} với $K$ chuỗi xen kẽ. Mọi lượt 0 sai lệch so với REF.}{tab:mo-app}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l r r r r r r@{}}
+\toprule
+\textbf{Bài / lõi} & \textbf{$K$} & \textbf{Chu kỳ} & \textbf{Chu kỳ/MAC} & \textbf{Thời gian} & \textbf{M\,MAC/s} & \textbf{So \texttt{MAC-F}} \\
+\midrule
+FIR, \texttt{MAC-F} & --- & 590.821 & 18,03 & 3,3465\,µs/mẫu & 9,56 & $1\times$ \\
+FIR, \texttt{mo4} & 1 & 689.125 & 21,03 & 3,3649\,µs/mẫu & 9,51 & $1{,}00\times$ \\
+FIR, \texttt{mo4} & 2 & 344.679 & 10,52 & 1,6830\,µs/mẫu & 19,0 & $1{,}99\times$ \\
+FIR, \texttt{mo4} & 4 & 172.783 & 5,27 & 0,8437\,µs/mẫu & 37,9 & $3{,}97\times$ \\
+\textbf{FIR, \texttt{mo4}} & \textbf{8} & \textbf{87.722} & \textbf{2,68} & \textbf{0,4283\,µs/mẫu} & \textbf{74,7} & \textbf{$7{,}82\times$} \\
+\midrule
+NN, \texttt{MAC-F} & --- & 457.182 & 17,86 & 13,259\,µs/tích & 9,66 & $1\times$ \\
+NN, \texttt{mo4} & 1 & 533.982 & 20,86 & 13,350\,µs/tích & 9,59 & $0{,}99\times$ \\
+NN, \texttt{mo4} & 4 & 135.219 & 5,28 & 3,381\,µs/tích & 37,9 & $3{,}92\times$ \\
+\textbf{NN, \texttt{mo4}} & \textbf{8} & \textbf{69.318} & \textbf{2,71} & \textbf{1,733\,µs/tích} & \textbf{73,9} & \textbf{$7{,}65\times$} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\tablenote{Ghi chú: Sai số giống REF: NN P95 $5{,}664{\times}10^{-4}$ ở mọi $K$; FIR $\mathrm{SNR}=72{,}44$\,dB trên $1.024$ mẫu ở cả REF và \texttt{mo4} ($72{,}51$\,dB trên cửa sổ $257$ mẫu của Bảng~\ref{tab:app-benchmarks}; hai cửa sổ khác nhau nên SNR khác nhau, không phải do lõi).}
+\end{engineeringtable}
+
+Kết quả cho thấy ba chế độ:
+\begin{itemize}
+  \item \textbf{$K=1$ (một chuỗi phụ thuộc).} \texttt{mo4} cần $21{,}0$ chu kỳ mỗi MAC so với
+        $18{,}0$ của \texttt{MAC-F}: đây là độ trễ của một transaction, dài hơn khoảng 3 chu kỳ
+        do các tầng register thêm để đạt $5{,}0$\,ns (Chương~\ref{ch:mo-design}). Xung nhịp
+        cao hơn ($200$ so với $172{,}41$\,MHz) bù gần đủ, nên thời gian bằng \texttt{MAC-F}
+        ($1{,}00\times$ FIR, $0{,}99\times$ NN). Trên một chuỗi phụ thuộc, \texttt{mo4} không
+        nhanh hơn và cũng không chậm hơn đáng kể.
+  \item \textbf{$K=2$ và $K=4$.} Thời gian giảm gần đúng tỷ lệ $1/K$: chu kỳ/MAC
+        $\approx 21{,}0/K$. Ở chế độ này nút cổ chai là độ trễ chuỗi chứ không phải số lane.
+  \item \textbf{$K=8$.} Chu kỳ/MAC là $2{,}68$, vẫn sát $21{,}0/8 = 2{,}63$, trong khi giới
+        hạn số lane đo ở T9 là $1/0{,}4147 = 2{,}41$ chu kỳ/MAC. Như vậy cần khoảng
+        $21/2{,}41 \approx 9$ chuỗi xen kẽ để bốn lane bão hòa; với $K=8$, \texttt{mo4} đạt
+        $74{,}7$\,M\,MAC/s ($90\%$ luồng độc lập) và nhanh hơn \texttt{MAC-F} $7{,}82\times$
+        (FIR) và $7{,}65\times$ (NN).
+\end{itemize}
+Với ứng dụng, điều này có nghĩa là bộ điều khiển ngoài phải tổ chức ít nhất
+$K \ge 8$ đầu ra độc lập (bộ lọc nhiều mẫu ra cùng lúc, lớp nơ-ron nhiều nơ-ron) để
+dùng hết \texttt{mo4}; với $K < \texttt{LANES}$ chỉ một phần số lane làm việc.
+
+Bài T10 ở Chương~\ref{ch:evaluation} là trường hợp riêng $K=4$, $n=12$
+(Bảng~\ref{tab:multilane-t10}): \texttt{mo4} cần $5.458$ chu kỳ cho $1.024$ MAC ($5{,}33$
+chu kỳ/MAC, khớp $21/4$), gần bằng \texttt{mo2} ($5.510$), vì với 4 chuỗi thì hai lane đã
+đủ phủ độ trễ.
+
+\begin{engineeringtable}{Bài \texttt{T10} (4 chuỗi FIR $\times$ 256 bước, $1.024$ MAC, $n=12$) quy đổi theo $F_{\max,\mathrm{R2R}}$.}{tab:multilane-t10}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}Y r r r@{}}
+\toprule
+\textbf{Lõi} & \textbf{Chu kỳ} & \textbf{Thời gian ($\mu$s)} & \textbf{So \texttt{MAC-F}} \\
+\midrule
+\texttt{MAC-F} ($172{,}4$\,MHz) & 18.367 & 106,5 & $1\times$ \\
+\texttt{mo1} ($185{,}2$\,MHz) & 9.163 & 49,5 & $2{,}15\times$ \\
+\texttt{mo2} ($200$\,MHz) & 5.510 & 27,6 & $3{,}87\times$ \\
+\texttt{mo4} ($200$\,MHz) & 5.458 & 27,3 & $3{,}90\times$ \\
+\bottomrule
+\end{tabularx}
+\end{engineeringtable}
+
+\section{Kết quả FPGA}
+\label{sec:eval-fpga}
+
+Mọi lượt dùng cùng hợp đồng đo: Vivado 2026.1, OOC trên \texttt{xc7a35tcpg236-1},
+\texttt{-max\_dsp 0 -max\_bram 0}, top \texttt{mac\_f\_mo\_ppa\_top} với tham số
+\texttt{LANES}, \texttt{io\_mode A} (\texttt{set\_input\_delay} $2{,}5$\,ns,
+\texttt{set\_output\_delay} $0/0{,}5$\,ns, \texttt{clock\_uncertainty} $0{,}1$\,ns). Mỗi lượt
+được kiểm 0 DSP, 0 BRAM, 0 net chưa route, 0 lỗi DRC.
+
+\subsection{Tài nguyên}
+\input{chapters/tables/multilane_ppa}
+
+Bảng~\ref{tab:multilane-ppa} đặt ba cấu hình cạnh \texttt{MAC-F}. So với \texttt{MAC-F},
+\texttt{mo4} dùng thêm $36\%$ LUT ($1.660$ so với $1.221$) và $111\%$ FF ($1.648$ so với
+$781$). Phần lớn FF tăng do chia tầng sâu hơn (adder 6 tầng có 436 FF, packer có
+đệm skid 155 FF) và ngữ cảnh $C$ riêng của mỗi lane; mỗi multiplier lane chỉ tốn $101$--$161$ LUT
+và $113$ FF (Bảng~\ref{tab:mo-hier}). Tính trên cả lõi, mỗi lane thêm tốn khoảng
+$120$--$160$ LUT và $160$--$165$ FF: từ \texttt{mo1} lên \texttt{mo4}, LUT tăng $31\%$ trong
+khi số transaction mỗi chu kỳ tăng $3{,}75\times$. Chỉ số diện tích--thời gian $\mathrm{LUT}{\times}\mathrm{ns}/\mathrm{MAC}$
+giảm từ $1{,}28{\times}10^5$ (\texttt{MAC-F}) xuống $2{,}00{\times}10^4$ (\texttt{mo4}), tức
+$6{,}4$ lần.
+
+\subsection{Tần số R2R và độ ổn định qua strategy}
+\label{sec:eval-r2r}
+
+$F_{\max,\mathrm{R2R}}$ chỉ được công bố khi mọi strategy trong quét đều đạt. Bảng~\ref{tab:mo-fmax-strategies}
+và Hình~\ref{fig:mo-wns-strip} cho 24 lượt của \texttt{mo4}: 8 placement strategy (mỗi strategy
+ đi với routing strategy khuyến nghị) ở ba chu kỳ $5{,}0$ / $5{,}2$ / $5{,}4$\,ns,
+không dùng \texttt{phys\_opt}.
+
+\input{chapters/tables/mo_fmax_strategies}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[x=34mm,y=100mm,font=\footnotesize]
+    \draw[->] (0.55,-0.06) -- (3.45,-0.06);
+    \draw[->] (0.55,-0.06) -- (0.55,0.50) node[above] {$\mathrm{WNS}_{\mathrm{R2R}}$ (ns)};
+    \foreach \v/\t in {0/0,0.1/0{,}1,0.2/0{,}2,0.3/0{,}3,0.4/0{,}4}
+      {\draw (0.53,\v) -- (0.57,\v) node[left=2pt] {$\t$};
+       \draw[gray!25] (0.57,\v) -- (3.4,\v);}
+    \draw[red!70!black,dashed] (0.57,0) -- (3.4,0) node[right] {0};
+    \foreach \x/\t in {1/{$5{,}0$\,ns (8/8)},2/{$5{,}2$\,ns (7/8)},3/{$5{,}4$\,ns (8/8)}}
+      \node[below] at (\x,-0.06) {\t};
+    \foreach \i/\w in {1/0.070,2/0.053,3/0.093,4/0.033,5/0.081,6/0.084,7/0.001,8/0.077}
+      \fill[blue!70!black] ({1+(\i-4.5)*0.06},\w) circle (1.4pt);
+    \foreach \i/\w in {1/0.207,3/0.228,4/0.057,5/0.135,6/0.104,7/0.143,8/0.045}
+      \fill[blue!70!black] ({2+(\i-4.5)*0.06},\w) circle (1.4pt);
+    \draw[red,thick] ({2+(2-4.5)*0.06-0.02},-0.044) -- ({2+(2-4.5)*0.06+0.02},-0.004)
+                     ({2+(2-4.5)*0.06-0.02},-0.004) -- ({2+(2-4.5)*0.06+0.02},-0.044);
+    \foreach \i/\w in {1/0.300,2/0.343,3/0.404,4/0.176,5/0.453,6/0.241,7/0.236,8/0.290}
+      \fill[blue!70!black] ({3+(\i-4.5)*0.06},\w) circle (1.4pt);
+    \foreach \x/\m in {1/0.0735,2/0.1195,3/0.295}
+      \draw[thick] ({\x-0.27},\m) -- ({\x+0.27},\m);
+  \end{tikzpicture}
+  \caption{$\mathrm{WNS}_{\mathrm{R2R}}$ của 8 strategy ở mỗi chu kỳ (chấm: đạt; chữ thập đỏ: \texttt{Explore} ở $5{,}2$\,ns, $-0{,}024$\,ns; vạch ngang: trung vị). Thứ tự strategy trong mỗi cột như Bảng~\ref{tab:mo-fmax-strategies}.}
+  \label{fig:mo-wns-strip}
+\end{figure}
+
+Ở $5{,}0$\,ns cả 8 strategy đạt, nên $F_{\max,\mathrm{R2R}} \ge 200$\,MHz (8/8). Biên rất
+mỏng: lượt kém nhất \texttt{AltSpreadLogic\_high} chỉ dư $+0{,}001$\,ns, trung vị
+$+0{,}074$\,ns, độ lệch chuẩn $0{,}031$\,ns. Ở $5{,}2$\,ns, chu kỳ dài hơn, lượt
+\texttt{Explore} lại trượt ($-0{,}024$\,ns). Kết quả không đơn điệu theo chu kỳ cho thấy độ
+dao động do place-and-route ($\approx 0{,}1$\,ns) lớn hơn biên của thiết kế ở vùng này; vì
+vậy 200\,MHz là kết quả của bản RTL đã khóa trên đúng 8 strategy này, và một thay đổi
+nhỏ ở RTL hay phiên bản Vivado cần quét lại.
+
+\paragraph{Critical path R2R phân tán.} Ở $5{,}0$\,ns, tám critical path có tám cặp điểm đầu--cuối
+khác nhau, 2--5 logic level, datapath $4{,}34$--$4{,}78$\,ns. Sáu đường là đoạn của chuỗi
+điều khiển \texttt{busy\_q}$\to$\texttt{ready}$\to$CE (Mục~\ref{sec:mo-ctrl}), hai đường là dữ
+liệu. Ở $5{,}2$ và $5{,}4$\,ns, 6/8 critical path ở mỗi mức chuyển sang dữ liệu, chủ yếu trong adder
+(\texttt{s4\_count\_q}$\to$\texttt{sf\_lt\_min}, 5 mức) và từ adder vào P1
+(\texttt{frac\_hi\_q}$\to$sticky). Không còn một đường nào lặp lại đủ nhiều để là mục tiêu
+tối ưu rõ ràng: thiết kế đã cân bằng ở mức $\le 5$ logic level, đúng nguyên tắc của
+Mục~\ref{sec:mo-budget}.
+
+\paragraph{\texttt{mo1} và \texttt{mo2}.} Hai cấu hình này được quét đơn điệu
+$5{,}0$--$5{,}8$\,ns trên một strategy (\texttt{Default}). \texttt{mo2} đạt ở $5{,}0$\,ns
+($+0{,}021$\,ns); \texttt{mo1} trượt ở $5{,}0$ và $5{,}2$\,ns, đạt từ $5{,}4$\,ns
+($185{,}2$\,MHz); ở $5{,}0$\,ns critical path của \texttt{mo1} là datapath từ adder vào
+P1 ($-0{,}147$\,ns). Chưa có quét nhiều strategy cho \texttt{mo1}, nên chưa rõ đây là giới
+hạn của thiết kế hay của một lượt place-and-route. Hai số này là kết quả một strategy, không cùng mức bằng chứng với 8/8 của \texttt{mo4}.
+
+\subsection{Tần số toàn thiết kế và đường I/O}
+\label{sec:eval-whole}
+
+Ở $5{,}0$\,ns, WNS toàn thiết kế (gồm đường tới/từ cổng) của \texttt{mo4} là
+$-1{,}58$ đến $-1{,}91$\,ns dù mọi đường R2R đạt. Để biết tần số toàn thiết kế, \texttt{mo4}
+được quét $6{,}0$--$7{,}6$\,ns (bước $0{,}2$\,ns) trên \texttt{Default}, rồi chạy 8 strategy ở
+chu kỳ nhỏ nhất đạt ($P^*$) và ở $P^* + 0{,}2$\,ns. Một lượt chỉ tính là đạt khi WNS toàn
+thiết kế, WNS R2R và WHS đều $\ge 0$. \texttt{mo1} và \texttt{mo2} được quét cùng dải trên
+\texttt{Default}.
+
+\begin{engineeringtable}{Tần số toàn thiết kế (I/O budget $2{,}5/0{,}5$\,ns), 44 lượt routing.}{tab:mo-whole}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l r r Y r@{}}
+\toprule
+\textbf{Lõi} & \textbf{Chu kỳ (ns)} & \textbf{$F_{\max}$ TK (MHz)} & \textbf{Mức bằng chứng} & \textbf{WNS TK (ns)} \\
+\midrule
+\texttt{MAC-F} & 7,0 & $\ge 142{,}9$ & \texttt{Default} & $+0{,}045$ \\
+\texttt{mo1} & 6,8 & $\ge 147{,}1$ & \texttt{Default}, quét đơn điệu $6{,}0$--$7{,}6$\,ns & $+0{,}018$ \\
+\texttt{mo2} & 7,0 & $\ge 142{,}9$ & \texttt{Default}, quét đơn điệu & $+0{,}240$ \\
+\textbf{\texttt{mo4}} & \textbf{7,0} & \textbf{$\ge 142{,}9$} & \textbf{8/8 strategy}; ở $7{,}2$\,ns cũng 8/8 & \textbf{$+0{,}026$ / $+0{,}031$ / $+0{,}248$} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\tablenote{Ghi chú: Với \texttt{mo4} cột WNS là min / trung vị / max của 8 strategy ở $7{,}0$\,ns (ở $7{,}2$\,ns: $+0{,}103$ / $+0{,}190$ / $+0{,}423$). Quét \texttt{Default} của \texttt{mo4}: trượt $6{,}0$--$6{,}8$\,ns ($6{,}8$\,ns: $-0{,}049$), đạt $7{,}0$--$7{,}6$\,ns. Lượt kiểm \texttt{mo4} $5{,}0$\,ns \texttt{Default}/\texttt{Explore} chạy lại khớp đợt chốt 200\,MHz (1.695 LUT, 1.648 FF, $\mathrm{WNS}_{\mathrm{R2R}}=+0{,}070$\,ns).}
+\end{engineeringtable}
+
+\paragraph{Critical path toàn thiết kế.} Ở cả 16 lượt 8 strategy, critical path toàn thiết kế
+đều là đường \emph{register $\to$ cổng ra} kết thúc ở \texttt{in\_ready}, xuất phát từ
+\texttt{busy\_q} của một lane (12 lượt) hoặc từ \texttt{wr\_ptr\_q} (4 lượt). Không có đường
+cổng vào $\to$ cổng ra hay cổng vào $\to$ register nào găng. Lý do là \texttt{in\_ready} của
+lõi là hàm tổ hợp của chuỗi
+\[
+  \texttt{busy\_q}\to\texttt{core\_ready}\to\texttt{wr\_lane\_free}\to\texttt{ops\_ready}\to\texttt{ready}\ \text{(ba Parser)},
+\]
+cộng thêm trễ cây clock tới register nguồn ($\approx 1{,}7$--$1{,}9$\,ns
+ở OOC) và $0{,}5$\,ns output delay. Chính chuỗi này cũng là critical path R2R ở $5{,}0$\,ns,
+nhưng khi đi ra cổng thì phải gánh thêm output delay.
+
+Như vậy \texttt{mo4} đạt tần số toàn thiết kế \emph{bằng} \texttt{MAC-F} ($142{,}9$\,MHz) và
+với mức bằng chứng cao hơn (8/8 strategy so với một strategy), nhưng khoảng cách
+$200 - 142{,}9$\,MHz giữa R2R và toàn thiết kế nằm hoàn toàn ở cổng \texttt{in\_ready}. Khi
+tích hợp vào hệ thống, có hai cách xử lý: (i) đặt \texttt{mo4} sau một tầng đệm có register
+ (ví dụ một FIFO hoặc register skid AXI-Stream) để \texttt{in\_ready} ra cổng là đầu ra
+của register; (ii) đăng ký hóa \texttt{in\_ready} trong lõi, đổi lại cần thêm một khe đệm
+đầu vào. Cả hai đưa đường này về miền R2R; chưa cách nào được hiện thực trong đồ án.
+
+\section{Năng lượng}
+\label{sec:eval-energy}
+
+Ước lượng \textit{vectorless} của \texttt{report\_power} không dùng được để so các lõi
+\texttt{mo*} với \texttt{MAC-F}: hai wrapper đo khác nhau và ước lượng của \texttt{mo*} lệch
+SAIF $1{,}2$--$2{,}4$ lần. Vì vậy cả bốn lõi được đo lại cùng một phương pháp: mô phỏng
+netlist chức năng post-route bằng \texttt{xsim} ở $100$\,MHz, mỗi tải $20.000$ transaction
+ bão hòa (W1: $n=12$; W2: $n$ ngẫu nhiên $0..12$), cùng vectơ cho cả bốn lõi, rồi nạp
+SAIF vào \texttt{report\_power} ($100\%$ net được gán hoạt động, độ tin cậy \texttt{High}).
+Không có SDF nên không tính \textit{glitch}; giới hạn này như nhau cho cả bốn lõi.
+
+\input{chapters/tables/multilane_energy_saif}
+
+\texttt{mo4} tiêu thụ $24{,}5$\,mW động ở $100$\,MHz (khoảng $5{,}2$ lần \texttt{MAC-F})
+nhưng cần ít hơn $7{,}5$ lần số chu kỳ mỗi transaction, nên dynamic energy mỗi MAC thấp
+hơn khoảng $31\%$ ($0{,}591$ so với $0{,}853$\,nJ ở W1; $0{,}555$ so với $0{,}794$\,nJ ở
+W2). Phần tiết kiệm chủ yếu đến từ clock: công suất cây clock gần như cố định theo thời
+gian, nên chia cho nhiều MAC hơn thì năng lượng clock mỗi MAC giảm từ $0{,}379$ xuống
+$0{,}152$\,nJ, còn phần logic và tín hiệu chỉ giảm từ $0{,}491$ xuống $0{,}441$\,nJ (W1).
+\texttt{mo1} gần như ngang \texttt{MAC-F} (thấp hơn $4$--$6\%$), \texttt{mo2} thấp hơn
+khoảng $20\%$. Năng lượng mỗi MAC độc lập với tần số ở bậc nhất (dynamic power tỷ lệ với
+tần số, thời gian mỗi MAC tỷ lệ nghịch), nên số đo ở $100$\,MHz dùng được cho $200$\,MHz.
+
+\section{Đối chiếu với Xilinx FP32 và công trình liên quan}
+\label{sec:eval-compare}
+
+Ba cấu hình IP \texttt{Xilinx Floating-Point v7.1 FP32}~\cite{amd_pg060_fp} được triển khai
+trên cùng chip và ràng buộc: \texttt{FMA Full\_Usage} (4 DSP, trễ 20 chu kỳ),
+\texttt{FMA Medium\_Usage} (2 DSP, 17 chu kỳ) và một biến thể 0-DSP ghép
+\texttt{Multiply No\_Usage + Add\_Subtract} (22 chu kỳ; lõi FMA không cho
+\texttt{No\_Usage}). Mỗi IP được route thực ở chu kỳ đích ($5{,}6$ / $5{,}3$ / $5{,}2$\,ns) theo
+cùng hợp đồng đo với \texttt{mo4} (OOC, io\_mode A, \texttt{Default}/\texttt{Explore}, không
+\texttt{phys\_opt}). Cả ba đạt R2R ngay lượt đầu với biên dương $+0{,}86$ đến $+1{,}23$\,ns, nên
+$F_{\max,\mathrm{R2R}}$ trong bảng là cận dưới. Mức bằng chứng là một strategy, như \texttt{mo1}
+và \texttt{mo2}, thấp hơn 8/8 của \texttt{mo4}. Với một mốc định vị, như vậy là đủ.
+
+\begin{engineeringtable}{\texttt{mo4}, \texttt{MAC-F} và IP \texttt{Xilinx FP32} trên \texttt{xc7a35tcpg236-1}. Năng lượng không đưa vào bảng vì hai nhóm lõi đo bằng hai phương pháp khác nhau.}{tab:mo-vs-fp32}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}Y r r r r r r r@{}}
+\toprule
+\textbf{Lõi} & \textbf{LUT} & \textbf{FF} & \textbf{DSP} & \textbf{$F_{\max}$} & \textbf{Luồng độc lập} & \textbf{Một chuỗi} & \textbf{LUT$\times$ns/MAC} \\
+& & & & (MHz) & (M\,MAC/s) & (M\,MAC/s) & (luồng độc lập) \\
+\midrule
+\textbf{\texttt{mo4}} & 1.660 & 1.648 & 0 & 200 (R2R, 8/8) & 82,9 & 9,51 & $2{,}00{\times}10^4$ \\
+\texttt{MAC-F} & 1.221 & 781 & 0 & 172,4 (R2R, 8/8) & 9,56 & 9,56 & $1{,}28{\times}10^5$ \\
+FP32 FMA Full & 766 & 1.318 & 4 & 178,6 (R2R, 1 lượt) & 178,6 & 8,93 & $4{,}29{\times}10^3$ \\
+FP32 FMA Med & 779 & 1.285 & 2 & 188,7 (R2R, 1 lượt) & 188,7 & 11,1 & $4{,}13{\times}10^3$ \\
+FP32 0-DSP & 993 & 1.520 & 0 & 192,3 (R2R, 1 lượt) & 192,3 & 8,74 & $5{,}16{\times}10^3$ \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\tablenote{Ghi chú: ``Một chuỗi'' là một chuỗi tích lũy phụ thuộc $C_{i+1}=D_i$; với \texttt{mo4} là số đo FIR $K=1$ (Bảng~\ref{tab:mo-app}), với FP32 là $F_{\max}/\text{độ trễ}$. FP32 route một lượt ở $5{,}6$/$5{,}3$/$5{,}2$\,ns, $\mathrm{WNS}_{\mathrm{R2R}} = +1{,}20$/$+1{,}23$/$+0{,}86$\,ns. Ở cùng chu kỳ, toàn thiết kế: \texttt{FMA Full} đạt ($+0{,}27$\,ns), còn \texttt{FMA Med} và 0-DSP thiếu $0{,}007$ và $0{,}126$\,ns trên đường từ register \textit{skid} của IP ra cổng \texttt{in\_ready}.}
+\end{engineeringtable}
+
+Bảng~\ref{tab:mo-vs-fp32} cho thấy \texttt{mo4} thu hẹp đáng kể khoảng cách với IP pipeline:
+trên luồng độc lập, \texttt{MAC-F} chậm hơn FP32 khoảng 19--20 lần, còn \texttt{mo4} chỉ
+chậm hơn khoảng $2{,}2$--$2{,}3$ lần. Trên một chuỗi phụ thuộc, cả năm lõi xấp xỉ nhau
+($8{,}7$--$11{,}1$\,M\,MAC/s; phần FP32 suy ra từ $F_{\max}$/độ trễ) vì mọi lõi đều bị giới hạn
+bởi độ trễ chứ không phải nhịp phát. Hệ quả là FP32 chỉ đạt $II=1$ khi có ít nhất $17$--$22$
+chuỗi độc lập xen kẽ. Với $K=8$ chuỗi, FP32 suy ra được $69{,}9$--$88{,}8$\,M\,MAC/s
+($8 \times F_{\max}/\text{độ trễ}$), ngang \texttt{mo4} đo được trên FIR ($74{,}7$\,M\,MAC/s,
+Bảng~\ref{tab:mo-app}). FP32 vẫn hơn rõ về diện tích--thời gian (khoảng $3{,}9$--$4{,}8$ lần, vì
+$II=1$ với một multiplier đầy đủ) và về độ chính xác (SNR FIR $138{,}9$ so với $72{,}5$\,dB). Đổi
+lại \texttt{mo4} không dùng DSP, có dải động $2^{\pm 240}$ và FF tương đương FP32
+($1.648$ so với $1.285$--$1.520$). Số liệu đầy đủ của \texttt{MAC-F}, \texttt{MAC-NF},
+\texttt{MAC-Quire} và FP32 (gồm công suất \textit{vectorless}) ở Phụ lục~\ref{app:ref-eval}.
+
+\input{chapters/tables/literature_comparison}
+
+Với công trình bên ngoài (Bảng~\ref{tab:literature-comparison}), khác biệt về dòng FPGA,
+công cụ và phạm vi (đơn vị nhân/cộng tách rời, nhân RISC-V hay IP MAC) khiến số liệu chỉ
+dùng để định vị. \texttt{PACoGen}~\cite{jaiswal2019pacogen} cần $854$ LUT + 1 DSP cho
+riêng multiplier và $946$ LUT cho adder trên Virtex-7; \texttt{PLAM}~\cite{murillo2021plam}
+là một multiplier logarit 0-DSP $528$ LUT chưa gồm adder; \texttt{PERCIVAL}~\cite{mallasen2022percival}
+là khối PAU+Quire $11.879$ LUT / 4 DSP trên Kintex-7. \texttt{mo4} gói trọn
+giải mã--nhân lặp 4 lane--cộng 6 tầng--đóng gói RNE trong $1.660$ LUT, 0 DSP, ở
+$200$\,MHz R2R trên Artix-7 tốc độ $-1$.
+
+\section{Đối chứng kiến trúc}
+\label{sec:eval-arch}
+
+Ngoài \texttt{MAC-F}, đồ án hiện thực hai kiến trúc đối chứng trên cùng iterative multiplier:
+\texttt{MAC-NF} đóng gói tích về Posit rồi giải mã lại trước khi cộng, và
+\texttt{MAC-Quire} cộng tích vào register chính xác 972 bit, chỉ làm tròn khi đọc. Bảng~\ref{tab:arch-summary}
+tóm tắt; chi tiết thiết kế và đo ở Phụ lục~\ref{app:ref-eval}.
+
+\begin{engineeringtable}{Đối chứng kiến trúc trên cùng iterative multiplier (\texttt{OPS1/n12}).}{tab:arch-summary}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l r r r r Y@{}}
+\toprule
+\textbf{Lõi} & \textbf{LUT} & \textbf{FF} & \textbf{$F_{\max,\mathrm{R2R}}$} & \textbf{Chuỗi $1.024$ MAC} & \textbf{Đặc điểm} \\
+\midrule
+\textbf{\texttt{mo4}} & 1.660 & 1.648 & $\ge 200$ (8/8) & --- & Nhiều transaction đang bay; $7{,}5\times$ transaction/chu kỳ của \texttt{MAC-F}. \\
+\texttt{MAC-F} & 1.221 & 781 & $\ge 172{,}4$ (8/8) & $\approx 107$\,µs & Một transaction; mốc tham chiếu differential. \\
+\texttt{MAC-NF} & 1.591 & 916 & $\ge 135{,}1$ & $\approx 159$\,µs & Thêm 3 chu kỳ/MAC; làm tròn tích trung gian. \\
+\texttt{MAC-Quire} & 2.873 & 2.636 & 98,2 & $\approx 428$\,µs & Sai số chuỗi gần triệt tiêu $1{,}73{\times}10^{-8}$ (so với $2{,}17{\times}10^{-5}$). \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\tablenote{Ghi chú: Thời gian chuỗi đo trên 48 chuỗi phụ thuộc ở $F_{\max,\mathrm{R2R}}$ của từng lõi (Bảng~\ref{tab:chain-cycles}). \texttt{mo4} chưa chạy bộ 48 chuỗi này; trên một chuỗi phụ thuộc, \texttt{mo4} có thời gian ngang \texttt{MAC-F} (Bảng~\ref{tab:mo-app}, $K=1$).}
+\end{engineeringtable}
+
+Ba kết luận rút ra. (i) Hợp nhất tích vào adder (\texttt{MAC-F}) tốt hơn đóng gói trung
+gian (\texttt{MAC-NF}) ở mọi trục: ít hơn $23{,}3\%$ LUT và $14{,}7\%$ FF, ít hơn 3 chu kỳ mỗi MAC,
+tần số R2R đã verify cao hơn ít nhất $37{,}3$\,MHz, sai số cực đại nhánh trái dấu thấp hơn;
+vì vậy \texttt{mo4} xây trên \texttt{MAC-F}. (ii) \texttt{MAC-Quire} là lựa chọn duy nhất khi
+cần giữ phần dư nhỏ trong triệt tiêu dải rộng, nhưng chậm hơn $4$ lần trên chuỗi và tốn gấp
+$1{,}7$ lần LUT so với \texttt{mo4}. (iii) Với ứng dụng có nhiều chuỗi độc lập, \texttt{mo4}
+là lựa chọn tốt nhất trong các lõi Posit của đồ án; với một chuỗi phụ thuộc duy nhất,
+\texttt{MAC-F} cho cùng thời gian với ít tài nguyên hơn.

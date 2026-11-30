@@ -26,6 +26,9 @@ quả chính:
         năng multi-lane đều xảy ra. Mô phỏng netlist post-route có SDF ở $5{,}0$\,ns khớp
         REF trên 6/6 lượt ($20.000$ transaction mỗi lượt, kể cả có backpressure) với 0 vi phạm
         \texttt{\$setup}/\texttt{\$hold}; cùng netlist ép ở $4{,}0$\,ns báo $4.333$ vi phạm.
+        Trên kit ZYNQ\_MINI (\texttt{xc7z020}, $100$\,MHz), \texttt{mo4} đặt sau một wrapper
+        AXI4-Lite đạt $18.787/18.787$ phép kiểm so trực tiếp với golden model
+        (Mục~\ref{sec:verif-hw}).
   \item \textbf{Tần số và tài nguyên.} \texttt{mo4} đạt
         \textbf{$F_{\max,\mathrm{R2R}} \ge 200$\,MHz trên 8/8 strategy} ở $5{,}0$\,ns, không
         \texttt{phys\_opt}, với \textbf{1.660 LUT, 1.648 FF, 0 DSP}. Biên mỏng: WNS R2R nhỏ
@@ -76,6 +79,7 @@ quả chính:
     Differential verification & 30/30 PASS, $2.166.348$ transaction/cấu hình, 0 sai lệch. & REF \texttt{posit\_mac\_f} \texttt{cfg\_ops}$=1$. \\
     Coverage & Line/branch $100\%$ sau 5 waiver, toggle $98{,}59\%$; 100/100 bin (L4). & Thô: $97{,}25\%$ / $99{,}42\%$. \\
     Netlist có trễ & 6/6 lượt khớp REF ở $5{,}0$\,ns, 0 vi phạm. & \texttt{Questa} 25.1, góc \texttt{slow/max}. \\
+    Phần cứng thật & $18.787/18.787$ phép kiểm so golden model trên \texttt{xc7z020}, $100$\,MHz. & Chỉ kiểm chức năng, mỗi lúc một transaction; PPA vẫn theo \texttt{xc7a35t}. \\
     Reference core \texttt{MAC-F} & 1.221 LUT, 781 FF; $\ge 172{,}4$\,MHz R2R (8/8); $9{,}56$\,M\,MAC/s. & Kiểm đầy đủ với golden model; coverage $96{,}30\%$ / $100\%$. \\
     Đối chứng & \texttt{MAC-NF} $\ge 135{,}1$\,MHz; \texttt{MAC-Quire} 98,2\,MHz, sai số chuỗi $1{,}73{\times}10^{-8}$. & Xác nhận chọn kiến trúc hợp nhất \texttt{MAC-F} làm nền. \\
     \bottomrule

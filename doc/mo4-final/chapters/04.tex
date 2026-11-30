@@ -28,6 +28,8 @@ kỳ, vì scoreboard chỉ cần một hàng đợi kết quả của reference 
 này đủ mạnh là reference core đã đúng; bậc 2 bảo đảm điều đó. Theo mục tiêu đồ án (Mục~\ref{sec:goals}),
 \texttt{OPS1} (chọn toán hạng ít bit 1 hơn, hòa thì giữ $A$) là hành vi chuẩn của IP,
 nên so với \texttt{posit\_mac\_f} ở \texttt{cfg\_ops}$=1$ là so với đúng hành vi mục tiêu.
+Ngoài ba bậc này, \texttt{mo4} còn được chạy trên kit FPGA thật và so trực tiếp với golden
+model (Mục~\ref{sec:verif-hw}).
 
 \blockfigure{Chuỗi mốc verification. Mũi tên liền: so sánh bit-exact; mũi tên đứt: các phép kiểm trên netlist post-route.}{fig:verif-chain}{
   \node[block] (sp) {\texttt{SoftPosit}\\Norris--Kim};
@@ -59,6 +61,8 @@ Bảng~\ref{tab:verif-tools} liệt kê công cụ dùng ở từng bậc.
       LUT/FF/DSP, WNS/WHS, netlist và SDF sau route, SAIF. \\
     \texttt{Questa Intel Starter 25.1} & Mô phỏng netlist \texttt{timesim} kèm SDF ở $5{,}0$\,ns. &
       So từng transaction với REF, đếm vi phạm \texttt{\$setup}/\texttt{\$hold}. \\
+    \texttt{AMD Vitis 2026.1} + ILA & Chương trình kiểm bare-metal trên kit \texttt{xc7z020}, bắt dạng sóng trên chip. &
+      $18.787$ phép kiểm so với golden model, dạng sóng ILA. \\
     \bottomrule
   \end{tabularx}
 \end{engineeringtable}
@@ -299,6 +303,123 @@ số 0 vi phạm ở $5{,}0$\,ns không phải do kiểm tra bị tắt.
         kiểm ($\mathrm{WHS} \ge +0{,}028$\,ns ở mọi lượt $5{,}0$\,ns) chứ không mô phỏng.
 \end{itemize}
 
+\section{Kiểm chứng trên phần cứng}
+\label{sec:verif-hw}
+
+Các mục trên kiểm \texttt{mo4} bằng mô phỏng. Mục này thêm một phép kiểm độc lập: chạy lõi
+trên chip thật và so từng kết quả \emph{trực tiếp với golden model}, không qua reference core.
+Đây là kiểm chứng chức năng trên kit ZYNQ\_MINI (\texttt{xc7z020clg400-2}) ở $100$\,MHz. Mọi
+số liệu tần số, tài nguyên và năng lượng ở Chương~\ref{ch:measurements} vẫn là của
+\texttt{xc7a35tcpg236-1} ở chế độ OOC.
+
+\paragraph{Hệ thống thử.} RTL \texttt{mo4} đã khóa được đặt nguyên trong một wrapper AXI4-Lite
+ở phần PL (Hình~\ref{fig:hw-system}). Phần PS (ARM Cortex-A9) chạy chương trình kiểm
+bare-metal. Với mỗi transaction, chương trình ghi $a$, $b$, $c$, \texttt{cfg\_n} vào thanh ghi và
+ra lệnh PUSH để đưa transaction vào lõi. Sau đó nó POP kết quả từ FIFO 16 mục và so \texttt{d},
+\texttt{flags} với giá trị golden đã sinh sẵn và nhúng trong chương trình. Khi FIFO đầy, wrapper
+hạ \texttt{out\_ready}, nên lõi chịu backpressure thật. Wrapper còn có bộ đếm transaction
+vào/ra và thanh ghi \texttt{LAT\_LAST}, ghi số chu kỳ từ lúc lõi nhận transaction
+(\texttt{in\_valid}$\wedge$\texttt{in\_ready}) tới lúc kết quả được nhận
+(\texttt{out\_valid}$\wedge$\texttt{out\_ready}). Kết quả được in qua UART. Trước khi nạp
+bitstream, toàn bộ wrapper và lõi được mô phỏng bằng \texttt{xsim} qua giao diện AXI: đạt
+$5.977/5.977$ phép kiểm.
+
+\blockfigure{Hệ thống thử trên kit ZYNQ\_MINI. Mũi tên liền: đường dữ liệu; mũi tên đứt: nạp chương trình và nhận kết quả.}{fig:hw-system}{
+  \node[block,text width=36mm,minimum height=15mm] (ps) {PS: ARM Cortex-A9\\chương trình kiểm\\vectơ + golden};
+  \node[block,right=7mm of ps,text width=22mm,minimum height=15mm] (ic) {AXI\\SmartConnect};
+  \node[store,right=7mm of ic,text width=33mm,minimum height=15mm] (wr) {Wrapper AXI4-Lite\\FIFO 16 mục\\bộ đếm, \texttt{LAT\_LAST}};
+  \node[block,right=7mm of wr,text width=18mm,minimum height=15mm] (core) {\texttt{mo4}\\\texttt{LANES}$=4$};
+  \node[block,above=8mm of ps,text width=36mm] (pc) {Máy tính\\Vitis, terminal UART};
+  \draw[data] (ps)--node[above,font=\scriptsize]{GP0}(ic);
+  \draw[data] (ic)--(wr);
+  \draw[<->,semithick] (wr)--(core);
+  \draw[control,<->] (pc)--node[right,font=\scriptsize]{JTAG, UART}(ps);
+  \draw[densely dotted] ([xshift=-3mm,yshift=5mm]ic.north west) rectangle ([xshift=3mm,yshift=-3mm]core.south east);
+  \node[anchor=south east,font=\scriptsize] at ([xshift=3mm,yshift=5mm]core.north east) {PL, $100$\,MHz};
+}
+
+Bảng~\ref{tab:hw-tests} tóm tắt các bài chạy trên kit. Tất cả 18.787 phép kiểm đều đạt.
+
+\begin{engineeringtable}{Kết quả kiểm chứng trên kit ZYNQ\_MINI (\texttt{xc7z020}, $100$\,MHz), so trực tiếp với golden model.}{tab:hw-tests}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l Y r r@{}}
+\toprule
+\textbf{Bài} & \textbf{Nội dung} & \textbf{Phép kiểm} & \textbf{Sai} \\
+\midrule
+H1 & Đọc thanh ghi nhận dạng của wrapper. & 1 & 0 \\
+H2 & Tập biên: \texttt{Zero}, \texttt{NaR}, $\pm$maxpos, $\pm$minpos, $\pm 1$\ldots; $n$ theo từng vectơ. & 659 & 0 \\
+H3 & Ngẫu nhiên, $n=12$. & 10.000 & 0 \\
+H4 & Quét $n=0..12$, mỗi mức 500 vectơ. & 6.500 & 0 \\
+H5 & 1 transaction đo độ trễ; 100 đợt $\times$ 16 transaction liên tiếp; 24 PUSH không POP (FIFO đầy) rồi POP đủ 24; kiểm bộ đếm vào $=$ ra $= 1.624$. & 1.627 & 0 \\
+\midrule
+\textbf{Tổng} & & \textbf{18.787} & \textbf{0} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Ghi chú: 18.784 phép so \texttt{d}/\texttt{flags} với golden model và 3 phép kiểm trạng thái (nhận dạng, FIFO đầy, bộ đếm). Độ trễ đo ở H5 là 20 chu kỳ, bằng giá trị mô phỏng của cùng vectơ.}
+\end{engineeringtable}
+
+Bảng~\ref{tab:hw-impl} cho timing và tài nguyên của hệ thống sau route. Hình~\ref{fig:hw-kit}
+là kit trong lần chạy kiểm chứng.
+
+\begin{engineeringtable}{Timing và tài nguyên sau route của hệ thống thử trên \texttt{xc7z020clg400-2} ($100$\,MHz).}{tab:hw-impl}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Y r r r r@{}}
+\toprule
+\textbf{Khối} & \textbf{LUT} & \textbf{LUT bộ nhớ} & \textbf{FF} & \textbf{BRAM / DSP} \\
+\midrule
+Toàn bộ PL & 2.418 & 49 & 2.548 & 0 / 0 \\
+\quad AXI SmartConnect & 326 & 0 & 403 & 0 / 0 \\
+\quad Wrapper AXI4-Lite (gồm lõi) & 2.077 & 48 & 2.112 & 0 / 0 \\
+\quad\quad Lõi \texttt{mo4} & 1.690 & 0 & 1.648 & 0 / 0 \\
+\midrule
+\multicolumn{5}{@{}l}{Timing: WNS $+2{,}746$\,ns, WHS $+0{,}085$\,ns; 0/6.345 endpoint lỗi; 0 lỗi DRC.} \\
+\bottomrule
+\end{tabularx}
+\tablenote{Ghi chú: 48 LUT bộ nhớ của wrapper là FIFO kết quả; toàn bộ PL có thêm 1 SRL. Lõi trong hệ thống dùng 1.690 LUT, so với 1.660 LUT khi chạy OOC trên \texttt{xc7a35t} ở $5{,}0$\,ns (Bảng~\ref{tab:multilane-ppa}). Chênh lệch do khác chip, khác ràng buộc và lõi không còn tách riêng; số FF trùng nhau (1.648). Bảng này không dùng để so PPA.}
+\end{engineeringtable}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/zynq/kit_running.jpg}
+  \caption[Kit ZYNQ\_MINI trong lần chạy kiểm chứng.]{Kit ZYNQ\_MINI (góc phải dưới) trong lần chạy kiểm chứng. Terminal UART hiện \texttt{HW\_RESULT total=18787 pass=18787 fail=0} và \texttt{HW\_DONE}.}
+  \label{fig:hw-kit}
+\end{figure}
+
+\paragraph{Dạng sóng trên chip.} Để quan sát tín hiệu bắt tay thật, một bitstream riêng được
+gắn thêm ILA chạy trên clock $100$\,MHz của PL. ILA bắt \texttt{in\_valid}/\texttt{in\_ready},
+\texttt{out\_valid}/\texttt{out\_ready}, số transaction đang chạy trong lõi, số mục FIFO và
+\texttt{d}. Bitstream có ILA cũng đạt 18.787/18.787; Bảng~\ref{tab:hw-tests} lấy từ bản không
+có ILA. Hình~\ref{fig:hw-ila} là cửa sổ quanh transaction đầu tiên của H2: lõi nhận
+transaction ở chu kỳ 64 và đưa kết quả ra ở chu kỳ 80, tức sau 16 chu kỳ. Cửa sổ 2.048 mẫu
+chứa 8 transaction. Cả 8 đều mất 16 chu kỳ, và 8 giá trị \texttt{d} khớp từng bit với golden.
+
+Độ trễ 16 chu kỳ ngắn hơn 20 chu kỳ đo ở H5 vì độ trễ của iterative multiplier phụ thuộc dữ
+liệu. Vectơ biên đầu tiên là $1{,}0 \times 1{,}0 + 1{,}0$, có phần phân số bằng 0; bảy vectơ
+sau có toán hạng \texttt{Zero}. Với các vectơ này multiplier không phải lặp, còn vectơ ngẫu
+nhiên ở H5 cần các vòng dịch--cộng. Khi H5 ép đầy FIFO, ILA cũng ghi được \texttt{out\_ready}
+hạ xuống đúng chu kỳ FIFO đạt 16 mục.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/zynq/ila_single.png}
+  \caption[Dạng sóng ILA của transaction đầu tiên trong H2 trên kit ZYNQ\_MINI.]{Dạng sóng ILA của transaction đầu tiên trong H2. Bus thứ nhất là \texttt{in\_valid}/\texttt{in\_ready}: giá trị 3 (cả hai bằng 1) ở mốc T, chu kỳ 64, là lúc lõi nhận transaction. Bus thứ hai là \texttt{full}/\texttt{out\_ready}/\texttt{out\_valid}: giá trị 3 ở chu kỳ 80 là lúc kết quả ra. Ba bus sau là số mục FIFO, số transaction đang chạy và \texttt{d} $=$ \texttt{44000000} ($2{,}0$).}
+  \label{fig:hw-ila}
+\end{figure}
+
+\paragraph{Giới hạn của phép kiểm trên kit.}
+\begin{itemize}
+  \item Mỗi transaction cần vài lần ghi AXI4-Lite từ PS. Trên ILA, hai transaction liên tiếp
+        cách nhau 256--290 chu kỳ, dài hơn nhiều so với độ trễ 16--20 chu kỳ, nên mỗi lúc chỉ có
+        một transaction trong lõi. Phép kiểm này vì vậy chứng minh tính đúng của từng
+        transaction, backpressure và bộ đếm, nhưng không kích hoạt nhiều lane cùng lúc và không
+        đo được throughput. Hoạt động multi-lane vẫn dựa trên mô phỏng
+        (Mục~\ref{sec:verif-mo} và~\ref{sec:verif-mo-cov}) và netlist có trễ.
+  \item Chỉ chạy ở $100$\,MHz trên \texttt{xc7z020}; mốc $200$\,MHz ở
+        Chương~\ref{ch:measurements} chưa được thử trên bo.
+  \item Không đo công suất trên bo. Cảm biến XADC chỉ dùng để theo dõi nhiệt độ chip trong
+        lúc chạy (khoảng $57\,^{\circ}$C).
+\end{itemize}
+
 \section{Ma trận yêu cầu và bằng chứng}
 \label{sec:verif-matrix}
 
@@ -319,6 +440,7 @@ Từ chối \texttt{cfg\_n}$>12$ & T6; bin 10 & \texttt{in\_ready}$=0$, không t
 Giá trị biên & T4; bin 9 & $5.324$ cặp, \texttt{Zero}/\texttt{NaR} ở mọi lane. \\
 Throughput & T9 & $7{,}48\times$ ($n=12$), $7{,}61\times$ ($n$ ngẫu nhiên) so với REF. \\
 Đúng ở 200\,MHz trên netlist & timesim SDF, 2 checkpoint $\times$ 3 tải & 6/6 khớp REF, 0 vi phạm; kiểm âm ở $4{,}0$\,ns bắt $4.333$ vi phạm. \\
+Chạy đúng trên phần cứng thật & H1--H5 trên \texttt{xc7z020}, $100$\,MHz, so trực tiếp golden model & $18.787/18.787$ PASS; dạng sóng ILA khớp golden (Mục~\ref{sec:verif-hw}). \\
 Coverage & \texttt{Verilator} line/branch/toggle + 10 nhóm bin & $100\%$ / $100\%$ / $98{,}59\%$ sau 5 waiver; $100/100$ bin ở L4. \\
 Đúng nguồn đã khóa & SHA-256 trước/sau mỗi đợt & 16/16 (\texttt{mo4}), 83/83 (tham chiếu). \\
 \bottomrule
@@ -339,6 +461,8 @@ Coverage & \texttt{Verilator} line/branch/toggle + 10 nhóm bin & $100\%$ / $100
         với $\ge 10^6$ bộ mỗi $n$. Hiện ghép cặp mới đo ở $n=12$.
   \item \textbf{Netlist có trễ.} Mỗi lượt timesim là $20.000$ transaction (khoảng 35 phút
         trên \texttt{Questa}), chỉ góc \texttt{slow/max} và chỉ đường R2R.
-  \item \textbf{Phần cứng thật.} Chưa chạy trên bo mạch; mọi kết quả timing là OOC trên
-        \texttt{xc7a35tcpg236-1} với I/O budget giả định $2{,}5/0{,}5$\,ns.
+  \item \textbf{Phần cứng thật.} Lõi đã được kiểm chức năng trên kit \texttt{xc7z020} ở
+        $100$\,MHz (Mục~\ref{sec:verif-hw}), nhưng mỗi lúc chỉ một transaction. Mọi kết quả
+        timing ở $200$\,MHz vẫn là OOC trên \texttt{xc7a35tcpg236-1} với I/O budget giả định
+        $2{,}5/0{,}5$\,ns; throughput và công suất chưa được đo trên bo.
 \end{itemize}

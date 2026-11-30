@@ -1,6 +1,6 @@
 # mo4-final — Bản thảo hội đồng Posit MAC (lõi đa làn mo4)
 
-Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn `mo4-final.tex`, PDF `mo4-final.pdf` (96 trang A4).
+Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn `mo4-final.tex`, PDF `mo4-final.pdf` (100 trang A4).
 
 - `chapters/` — các chương, phụ lục, `datapath/` (hình TikZ), `tables/`, `references.bib`.
   Chương 3 (`03_mo*.tex`) có Thuật toán 3.1–3.5 bám RTL khóa `mac_f_mo_200mhz_20261121`.
@@ -12,13 +12,18 @@ Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn
   phụ lục.
 - 22/11/2026 (đợt 2): ba phụ lục chi tiết gộp thành `chapters/pa_ref.tex` (≈5 tr); bỏ mọi
   đường dẫn/tên tệp khỏi báo cáo; thuật ngữ chuyên ngành giữ tiếng Anh, có "Danh mục thuật
-  ngữ" ở đầu; ghi chú bảng dùng `\tablenote`. Tệp không còn dùng nằm ở `_unused/`.
+  ngữ" ở đầu; ghi chú bảng dùng `\tablenote`.
 - 25/11/2026: Ch.1 viết lại theo góc mo4 (hai chế độ sử dụng, câu hỏi đánh giá mới); phụ lục giao diện
-  cũ (`appendices.tex`) chuyển sang `_unused/`, giao diện MAC-F/NF/Quire gộp vào Phụ lục A; ký hiệu/từ viết tắt
+  cũ (`appendices.tex`) bị bỏ, giao diện MAC-F/NF/Quire gộp vào Phụ lục A; ký hiệu/từ viết tắt
   tách khỏi danh mục thuật ngữ, danh sách thuật toán có số trang; bỏ mọi tham chiếu SPEC.
 - `tools/check_report_numbers.py` vẫn viết cho cây `council/` cũ, chưa áp dụng được cho cây này.
-
-Bản thảo cũ (council, phaseA/B, main/báo cáo tiến độ, ghi chú) nằm trong `../_archive_20261121.zip`.
+- 28/11/2026: đã xóa thư mục `_unused/` (các `.tex` không còn được include) và gói bản thảo cũ
+  `../_archive_20261121.zip` (council, phaseA/B, báo cáo tiến độ). Thư mục `doc/` giờ chỉ còn `mo4-final/`.
+- 30/11/2026: thêm §4.6 "Kiểm chứng trên phần cứng" (kit ZYNQ_MINI, xc7z020 @ 100 MHz, 18.787/18.787
+  so golden, ILA): Hình 4.2 (TikZ), 4.3–4.4 (ảnh trong `figures/zynq/`), Bảng 4.7–4.8; sửa giới hạn §4,
+  ma trận bằng chứng, ch. 6, hướng phát triển, Tóm tắt/Abstract, từ viết tắt (AXI, ILA, PL/PS, UART,
+  XADC). PDF **100 trang**. Nguồn bằng chứng: `Posit_MAC/results/zynq_mini_bringup_20261129/`.
+- `.build/` (output biên dịch) và `.tools/` (tectonic cùng cache, dùng cho lệnh bên dưới) là thư mục ẩn.
 
 ## Biên dịch (PowerShell, từ thư mục này)
 

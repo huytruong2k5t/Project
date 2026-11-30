@@ -19,8 +19,9 @@
         chạy hai chiến dịch lớn đã lập kế hoạch (sai số trên $\ge 520$ triệu mẫu, ghép cặp
         từng $n$ $0..12$ với $\ge 10^6$ bộ mỗi $n$); mô phỏng netlist có trễ ở góc nhanh; đo
         SAIF có SDF để tính \textit{glitch}.
-  \item \textbf{Phần cứng thật.} Gắn lõi vào bus AXI4-Stream, triển khai trên bo Artix-7
-        (Basys3 hoặc Arty A7), dựng cầu UART truyền vectơ và so kết quả trực tiếp với golden model.
+  \item \textbf{Phần cứng thật.} Lõi đã chạy đúng trên kit \texttt{xc7z020} qua AXI4-Lite,
+        nhưng mỗi lúc chỉ một transaction. Bước tiếp theo là cấp dữ liệu qua AXI4-Stream và DMA
+        để nuôi đủ bốn lane, rồi đo throughput, công suất trên bo và thử mốc $200$\,MHz.
   \item \textbf{\texttt{MAC-Quire}.} Chèn một tầng register giữa khối giải mã độ lệch từ và
         tín hiệu cho phép của bank \texttt{q\_words} để đóng timing trên $100$\,MHz cho ứng
         dụng cần tích lũy chuỗi rất dài.

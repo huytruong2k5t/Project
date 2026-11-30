@@ -40,7 +40,9 @@ $110.000$ vectơ regression backpressure/reset, coverage $96{,}30\%$ dòng / $10
 30/30 bài PASS, $2.166.348$ transaction mỗi cấu hình \texttt{LANES} $\in \{1,2,4\}$, 0 sai
 lệch; coverage $100\%$ dòng / $100\%$ nhánh sau 5 waiver có chứng minh, $98{,}59\%$ toggle,
 100/100 bin chức năng multi-lane; mô phỏng netlist có SDF ở $5{,}0$\,ns khớp REF trên 6/6 lượt
-với 0 vi phạm timing (ép ở $4{,}0$\,ns báo $4.333$ vi phạm). Vì giống từng bit
+với 0 vi phạm timing (ép ở $4{,}0$\,ns báo $4.333$ vi phạm); trên kit ZYNQ\_MINI
+(\texttt{xc7z020}, $100$\,MHz) lõi đạt $18.787/18.787$ phép kiểm so trực tiếp với golden
+model. Vì giống từng bit
 \texttt{MAC-F}, \texttt{mo4} kế thừa độ chính xác: P95 sai số tích $0{,}0297\%$ ở
 \texttt{OPS1/n12}, FIR $\mathrm{SNR}=72{,}5$\,dB (hơn \texttt{FP16} $+10{,}3$\,dB và
 \texttt{BF16} $+28{,}4$\,dB) và $200/200$ vectơ dải động $10^{-45}$--$10^{43}$ hữu hạn ở
@@ -87,7 +89,8 @@ $2{,}166{,}348$ transactions per \texttt{LANES} $\in \{1,2,4\}$ and 0 mismatches
 $100\%$ line / $100\%$ branch after 5 proven waivers, $98.59\%$ toggle, with 100/100
 multi-lane functional bins hit; SDF-annotated post-route simulation at $5.0$\,ns matches
 the reference in 6/6 runs with 0 timing violations, while the same netlist at $4.0$\,ns
-reports $4{,}333$ violations. Being bit-identical to \texttt{MAC-F}, \texttt{mo4} inherits
+reports $4{,}333$ violations; on a ZYNQ\_MINI board (\texttt{xc7z020}, $100$\,MHz) the core
+passes $18{,}787/18{,}787$ checks against the golden model. Being bit-identical to \texttt{MAC-F}, \texttt{mo4} inherits
 its accuracy: $0.0297\%$ P95 product error at \texttt{OPS1/n12}, $72.5$\,dB FIR SNR
 ($+10.3$\,dB over \texttt{FP16}, $+28.4$\,dB over \texttt{BF16}), and $200/200$ finite
 results over $10^{-45}$--$10^{43}$ (synthetic out-of-FP32-range tests) where
@@ -129,10 +132,12 @@ the foundation.
 \end{description}
 \section*{Từ viết tắt}
 \begin{description}
+  \item[AXI] Advanced eXtensible Interface, chuẩn bus của ARM; AXI4-Lite là dạng đơn giản để đọc/ghi thanh ghi.
   \item[BF16, FP16, FP32] Định dạng dấu phẩy động bfloat16, IEEE-754 binary16 và binary32.
   \item[BRAM, DSP] Khối RAM và khối nhân--cộng chuyên dụng của FPGA (đồ án dùng 0 khối mỗi loại).
   \item[FF, LUT] Flip-flop và bảng tra (look-up table), hai tài nguyên logic cơ bản của FPGA.
   \item[FIR] Finite impulse response, bộ lọc số đáp ứng xung hữu hạn.
+  \item[ILA] Integrated logic analyzer, bộ bắt dạng sóng gắn vào thiết kế trên chip FPGA.
   \item[LOD/LZD] Leading-one detector và leading-zero detector (bộ dò bit 1 / bit 0 dẫn đầu).
   \item[LSB/MSB] Bit có trọng số thấp nhất / cao nhất.
   \item[MAC] Multiply--accumulate, phép nhân--cộng tích lũy.
@@ -142,6 +147,7 @@ the foundation.
   \item[OOC] Out of context, chế độ synthesis và routing riêng lõi IP, chưa gắn chân I/O.
   \item[OPS] Operand selector, khối chọn vai toán hạng $X/Y$.
   \item[P95] Phân vị thứ 95 của phân bố sai số.
+  \item[PL/PS] Programmable logic và processing system, phần FPGA và phần vi xử lý ARM của chip Zynq.
   \item[R2R] Register-to-register, đường dữ liệu giữa hai register trong cùng miền clock, không gồm cổng vào/ra.
   \item[RNE] Round to nearest, ties to even (làm tròn gần nhất, hòa về số chẵn).
   \item[SAC/SBM] Shift amount calculator và shift-based multiplier.
@@ -150,8 +156,10 @@ the foundation.
   \item[SNR, RMSE] Tỷ số tín hiệu trên nhiễu và căn trung bình bình phương sai số.
   \item[STA] Static timing analysis, phân tích timing tĩnh.
   \item[TK] Toàn thiết kế: tập đường timing tính cả cổng vào/ra, ngoài miền R2R.
+  \item[UART] Universal asynchronous receiver--transmitter, cổng nối tiếp dùng để in kết quả ra máy tính.
   \item[ULP] Unit in the last place, bước lượng tử tại một giá trị.
   \item[WNS/WHS] Worst negative setup slack và worst hold slack.
+  \item[XADC] Bộ ADC tích hợp trong chip Xilinx 7-series, đọc nhiệt độ và điện áp nguồn của chip.
 \end{description}
 \clearpage
 \chapter*{Danh mục thuật ngữ}

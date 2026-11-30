@@ -359,7 +359,9 @@ H5 & 1 transaction đo độ trễ; 100 đợt $\times$ 16 transaction liên ti�
 \end{engineeringtable}
 
 Bảng~\ref{tab:hw-impl} cho timing và tài nguyên của hệ thống sau route. Hình~\ref{fig:hw-kit}
-là kit trong lần chạy kiểm chứng.
+là kit trong lần chạy kiểm chứng. Hình~\ref{fig:hw-uart} là kết quả máy tính nhận được qua UART,
+chụp từ serial monitor của Vitis (cổng COM5, $115200$ baud) ngay sau lần chạy đó: đủ dòng của
+H1--H5, dòng tổng \texttt{HW\_RESULT} và dòng kết thúc \texttt{HW\_DONE}.
 
 \begin{engineeringtable}{Timing và tài nguyên sau route của hệ thống thử trên \texttt{xc7z020clg400-2} ($100$\,MHz).}{tab:hw-impl}
 \footnotesize
@@ -383,6 +385,13 @@ Toàn bộ PL & 2.418 & 49 & 2.548 & 0 / 0 \\
   \includegraphics[width=0.62\textwidth]{figures/zynq/kit_running.jpg}
   \caption[Kit ZYNQ\_MINI trong lần chạy kiểm chứng.]{Kit ZYNQ\_MINI (góc phải dưới) trong lần chạy kiểm chứng. Terminal UART hiện \texttt{HW\_RESULT total=18787 pass=18787 fail=0} và \texttt{HW\_DONE}.}
   \label{fig:hw-kit}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/zynq/uart_result.png}
+  \caption[Kết quả kiểm chứng nhận qua UART trên serial monitor của Vitis.]{Kết quả kiểm chứng nhận qua UART trên serial monitor của Vitis (COM5, $115200$ baud, 8N1). Mỗi dòng H2--H4 in số vectơ và số sai; dòng H5 in thêm bộ đếm vào/ra và độ trễ \texttt{lat\_last}$=20$; dòng \texttt{HW\_RESULT} là tổng 18.787 phép kiểm, 0 sai. Đồng hồ hệ thống ở góc phải dưới ghi thời điểm chạy.}
+  \label{fig:hw-uart}
 \end{figure}
 
 \paragraph{Dạng sóng trên chip.} Để quan sát tín hiệu bắt tay thật, một bitstream riêng được

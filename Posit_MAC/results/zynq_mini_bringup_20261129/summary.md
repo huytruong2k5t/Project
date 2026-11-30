@@ -50,7 +50,7 @@
 | E2 | `evidence/screenshots/E2_hw_manager.PNG` | `xc7z020_1` **Programmed**, `arm_dap_0` |
 | E3 | `evidence/screenshots/E3_block_design.PNG`, `E3_address_map.PNG` | PS7 → AXI SmartConnect → `posit_mac_axi_top_0`; địa chỉ `0x43C0_0000`, 64K |
 | E4 | `evidence/screenshots/E4_timing.PNG`, `E4_utilization.PNG` | WNS +2,746 ns, WHS +0,085 ns, 0 endpoint lỗi; tài nguyên như §3 |
-| E5 | `evidence/screenshots/E5_uart_result.png` | Đủ H1–H6, `18787/18787`, `HW_DONE`, có đồng hồ hệ thống |
+| E5 | `evidence/screenshots/E5_uart_result.png` | Ảnh chụp serial monitor của Vitis (tab `COM5 (WCH.CN)`, 115200 8N1): máy tính nhận đủ H1–H6 qua UART, `18787/18787`, `HW_DONE`; có đồng hồ hệ thống (00:32 30/11/2026). Nội dung trùng từng dòng với [uart.log](uart.log). Dùng trong báo cáo (§4.6) |
 | E6 | `evidence/video/E6_run_full.mp4` (10,3 MB, nằm trong repo) | Toàn bộ lượt chạy liền mạch |
 | E7 | `evidence/ila/E7_ila_single.png` + `.csv`, `E7_ila_fifo_full.png`, `uart_ila_build.log` | Sóng thật trên chip (xem §7) |
 | E8 | `evidence/artifacts/*` + `SHA256SUMS.txt` | Tái lập/kiểm đúng bản đã chạy; `test_vectors.hex` = `72059b3f…f8cb` |

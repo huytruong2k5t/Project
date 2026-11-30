@@ -1,6 +1,6 @@
 # mo4-final — Bản thảo hội đồng Posit MAC (lõi đa làn mo4)
 
-Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn `mo4-final.tex`, PDF `mo4-final.pdf` (100 trang A4).
+Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn `mo4-final.tex`, PDF `mo4-final.pdf` (101 trang A4).
 
 - `chapters/` — các chương, phụ lục, `datapath/` (hình TikZ), `tables/`, `references.bib`.
   Chương 3 (`03_mo*.tex`) có Thuật toán 3.1–3.5 bám RTL khóa `mac_f_mo_200mhz_20261121`.
@@ -22,7 +22,7 @@ Bản thảo hội đồng với datapath cập nhật ngày 24/11/2026. Nguồn
 - 30/11/2026: thêm §4.6 "Kiểm chứng trên phần cứng" (kit ZYNQ_MINI, xc7z020 @ 100 MHz, 18.787/18.787
   so golden, ILA): Hình 4.2 (TikZ), 4.3–4.4 (ảnh trong `figures/zynq/`), Bảng 4.7–4.8; sửa giới hạn §4,
   ma trận bằng chứng, ch. 6, hướng phát triển, Tóm tắt/Abstract, từ viết tắt (AXI, ILA, PL/PS, UART,
-  XADC). PDF **100 trang**. Nguồn bằng chứng: `Posit_MAC/results/zynq_mini_bringup_20261129/`.
+  XADC). PDF **100 trang**. Sau đó thêm Hình 4.4 (ảnh serial monitor UART của Vitis, `figures/zynq/uart_result.png`), ILA thành Hình 4.5; PDF **101 trang**. Nguồn bằng chứng: `Posit_MAC/results/zynq_mini_bringup_20261129/`.
 - `.build/` (output biên dịch) và `.tools/` (tectonic cùng cache, dùng cho lệnh bên dưới) là thư mục ẩn.
 
 ## Biên dịch (PowerShell, từ thư mục này)
